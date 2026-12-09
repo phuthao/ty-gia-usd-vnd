@@ -198,6 +198,7 @@
     <h1>💱 Tỷ giá USD → VND</h1>
     <div class="head-right">
       <button id="btn-guide" class="btn-link" type="button" aria-haspopup="dialog">📖 Hướng dẫn</button>
+      <button id="btn-report" class="btn-link" type="button" aria-haspopup="dialog">🆘 Báo lỗi</button>
       <a id="btn-sheet" class="btn-link" href="#" target="_blank" rel="noopener" aria-disabled="true">📊 Mở Google Sheet ↗</a>
       <span id="chip" class="chip" role="status"><span class="dot"></span><span id="chip-text">Đang tải…</span></span>
     </div>
@@ -298,6 +299,8 @@
 
 <script>
 const API_NGUON = "https://open.er-api.com/v6/latest/USD";
+// Người liên hệ khi có lỗi (nút "Báo lỗi"). Đổi người phụ trách thì sửa ở đây.
+const IT_LIEN_HE = { ten: "LÊ PHÚ THẢO", sdt: "0938251200" };
 const fmt2 = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt0 = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 const $ = (id) => document.getElementById(id);
@@ -402,6 +405,16 @@ async function moHuongDan() {
   }
 }
 $("btn-guide").addEventListener("click", moHuongDan);
+
+/** Nút "Báo lỗi": hiện thông tin IT để liên hệ; số điện thoại bấm được để gọi trên điện thoại. */
+$("btn-report").addEventListener("click", () => {
+  thongBao({ loai: "info", tieuDe: "Báo lỗi cho IT",
+    noiDung: "Gọi cho IT và gửi kèm ảnh chụp màn hình trang đang lỗi.",
+    chiTiet: [["IT phụ trách", IT_LIEN_HE.ten], ["Điện thoại", IT_LIEN_HE.sdt]] });
+  $("msg-icon").textContent = "🆘";
+  const so = $("msg-detail").querySelectorAll("b")[1];
+  so.innerHTML = `<a href="tel:${esc(IT_LIEN_HE.sdt)}">${esc(IT_LIEN_HE.sdt)}</a>`;
+});
 $("guide").addEventListener("click", (e) => { if (e.target === $("guide")) $("guide").close(); });  // bấm ra ngoài để đóng
 
 async function api(path, opts = {}) {

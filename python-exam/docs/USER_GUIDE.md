@@ -31,9 +31,8 @@ Mở link IT gửi.
 1. Bấm thẻ **Lỗi gần đây**, đọc dòng trên cùng.
 2. Kiểm tra mạng → bấm **F5** để tải lại trang.
 3. Đợi **15 phút** → bấm **🔄 Đồng bộ ngay**.
-4. Vẫn lỗi → **chụp màn hình**, gửi IT.
+4. Vẫn lỗi → **chụp màn hình** → bấm nút **🆘 Báo lỗi** (góc trên bên phải) để xem thông tin IT:
+   - IT phụ trách: **LÊ PHÚ THẢO**
+   - Điện thoại: **0938251200**
 
 **Không được:** xoá hoặc đổi tên tab *TyGiaQuyDoi*, *Lỗi* trong Google Sheet.
-
----
-*IT phụ trách: ……………… – Điện thoại: ………………*

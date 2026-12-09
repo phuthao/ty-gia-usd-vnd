@@ -59,6 +59,7 @@ PhuThao-CobiPet-Exam/
 | Đổi tên tab, tên cột trong Sheet | `exchange_rate.py` (`SHEET_DATA`, `SHEET_ERROR`, `HEADERS_DATA`) |
 | Sửa giao diện web | `web/static/index.html` |
 | Thêm / sửa API của web | `web/app.py` |
+| Đổi người / số điện thoại IT (nút 🆘 Báo lỗi) | `IT_LIEN_HE` trong `web/static/index.html` + mục 4 của `docs/USER_GUIDE.md` |
 | Sửa hướng dẫn cho nhân viên | `docs/USER_GUIDE.md` (web tự cập nhật), rồi xuất lại `USER_GUIDE.pdf` |
 
 ## File chỉ có trên máy, không đưa lên GitHub
