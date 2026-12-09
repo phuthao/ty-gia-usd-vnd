@@ -22,8 +22,9 @@ PhuThao-CobiPet-Exam/
 ├── render.yaml                 cấu hình đưa web lên Render
 └── python-exam/
     ├── README.md               hướng dẫn cài đặt (cho IT) – file này
-    ├── USER_GUIDE.md           hướng dẫn sử dụng 1 trang (cho nhân viên), web hiển thị qua nút "📖 Hướng dẫn"
-    ├── AI_USAGE.md             ghi chú sử dụng công cụ AI (Claude Code)
+    ├── docs/                   tài liệu bàn giao
+    │   ├── USER_GUIDE.md       hướng dẫn sử dụng 1 trang (cho nhân viên), web hiển thị qua nút "📖 Hướng dẫn"
+    │   └── AI_USAGE.md         ghi chú sử dụng công cụ AI (Claude Code)
     ├── exchange_rate.py        lõi: gọi API, chống trùng, ghi tab TyGiaQuyDoi / Lỗi, đọc/ghi Bật/Tắt
     ├── web/
     │   ├── app.py              máy chủ web FastAPI: /api/data, /api/sync, /api/trang-thai, mật khẩu
@@ -49,8 +50,8 @@ PhuThao-CobiPet-Exam/
 | 1 | GitHub Actions `cron: "0 1 * * *"` (01:00 UTC = 08:00 VN), chạy kể cả khi không ai mở web. Chạy ở máy: `run_scheduler.ps1` cũng chạy mỗi ngày lúc 08:00. |
 | 2 | Trong 1 ngày, so với **dòng gần nhất**: giá trị giống → **không thêm dòng**, chỉ tăng cột **"Số lần chạy"**; giá trị khác → **thêm dòng mới**, không đè dòng cũ. Áp dụng như nhau cho cron và thủ công. Chi tiết và ví dụ: [README gốc](../README.md#cách-hiểu-yêu-cầu-2); 9 case được kiểm thử trong `tests/test_exchange_rate.py` (`test_case1…9`). Chống bấm chồng: khoá trong web (trả 409) và `concurrency` trong workflow. |
 | 3 | Thử lại 3 lần (chờ 2s, 4s). Vẫn lỗi → ghi **thời gian + nội dung lỗi** vào tab **Lỗi**, web hiện ở thẻ *Lỗi gần đây*. Cron lỗi thì workflow báo đỏ và GitHub gửi email. |
-| 4 | `USER_GUIDE.md` (1 trang: bật/tắt, xem kết quả, khi có lỗi). Nhân viên mở ngay trên web bằng nút **📖 Hướng dẫn**, không cần GitHub. |
-| 5 | `AI_USAGE.md`. |
+| 4 | `docs/USER_GUIDE.md` (1 trang: bật/tắt, xem kết quả, khi có lỗi). Nhân viên mở ngay trên web bằng nút **📖 Hướng dẫn**, không cần GitHub. |
+| 5 | `docs/AI_USAGE.md`. |
 
 ## Hướng dẫn cài đặt (từng bước)
 Làm lần lượt từ trên xuống:
@@ -192,7 +193,7 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
    - `APP_PASSWORD`: mật khẩu để nhân viên đăng nhập. **Bắt buộc**: thiếu biến này thì web không khởi động.
 4. Bấm **Apply** và đợi 3–5 phút. Render trả về link dạng `https://ty-gia-usd-vnd.onrender.com`.
 5. Mở link, đăng nhập, bấm **Đồng bộ ngay** để kiểm tra.
-6. Gửi cho nhân viên: link, mật khẩu và file `USER_GUIDE.md`.
+6. Gửi cho nhân viên: link, mật khẩu và file `docs/USER_GUIDE.md`.
 
 Về sau, mỗi lần push code lên GitHub thì Render tự cập nhật.
 

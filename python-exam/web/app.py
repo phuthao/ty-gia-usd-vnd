@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import exchange_rate  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
-HUONG_DAN = Path(__file__).resolve().parent.parent / "USER_GUIDE.md"   # nút "Hướng dẫn" hiển thị đúng file này
+HUONG_DAN = Path(__file__).resolve().parent.parent / "docs" / "USER_GUIDE.md"   # nút "Hướng dẫn" hiển thị đúng file này
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 if os.environ.get("RENDER") and not APP_PASSWORD:  # Render tự đặt biến RENDER=true
     raise RuntimeError("Chạy trên Render bắt buộc phải đặt APP_PASSWORD, nếu không ai có link cũng bấm được nút.")
