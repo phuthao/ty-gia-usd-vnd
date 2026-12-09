@@ -18,5 +18,3 @@ services:
         sync: false
       - key: SHEET_ID
         sync: false
-      - key: APP_PASSWORD           # mật khẩu vào web (bắt buộc)
-        sync: false

@@ -5,24 +5,21 @@ Web UI cho công cụ tỷ giá – Google Sheet làm database.
   GET  /api/data         lịch sử TyGiaQuyDoi, Lỗi, trạng thái  (đọc từ Sheet)
   POST /api/sync         đồng bộ ngay (gọi đúng hàm exchange_rate.dong_bo mà cron dùng)
   POST /api/trang-thai   BẬT / TẮT / TẠM DỪNG
-  GET  /healthz          kiểm tra sống (không cần mật khẩu)
+  GET  /healthz          kiểm tra sống (Render dùng)
 
-Biến môi trường: GOOGLE_CREDENTIALS hoặc GOOGLE_CREDENTIALS_FILE, SHEET_ID,
-                 APP_PASSWORD (mật khẩu đăng nhập; để trống = không khoá – CHỈ dùng khi chạy thử local)
+Biến môi trường: GOOGLE_CREDENTIALS hoặc GOOGLE_CREDENTIALS_FILE, SHEET_ID
 
 Chạy local:  cd python-exam && uvicorn web.app:app --reload --port 8000
 """
 import os
-import secrets
 import sys
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, PlainTextResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -30,12 +27,8 @@ import exchange_rate  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 HUONG_DAN = Path(__file__).resolve().parent.parent / "docs" / "USER_GUIDE.md"   # nút "Hướng dẫn" hiển thị đúng file này
-APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
-if os.environ.get("RENDER") and not APP_PASSWORD:  # Render tự đặt biến RENDER=true
-    raise RuntimeError("Chạy trên Render bắt buộc phải đặt APP_PASSWORD, nếu không ai có link cũng bấm được nút.")
 
 app = FastAPI(title="Tỷ giá USD → VND", docs_url=None, redoc_url=None)
-security = HTTPBasic(auto_error=False)
 
 _ss = None
 _ss_lock = threading.Lock()
@@ -43,14 +36,6 @@ _sync_lock = threading.Lock()  # không cho 2 lần bấm "Đồng bộ" chạy 
 
 
 # ---------------------------------------------------------------- tiện ích
-
-def xac_thuc(creds: HTTPBasicCredentials | None = Depends(security)) -> None:
-    """Đăng nhập kiểu Basic: trình duyệt tự hiện hộp hỏi mật khẩu (tên đăng nhập gõ gì cũng được)."""
-    if not APP_PASSWORD:
-        return
-    if creds is None or not secrets.compare_digest(creds.password.encode(), APP_PASSWORD.encode()):
-        raise HTTPException(401, "Sai mật khẩu", headers={"WWW-Authenticate": 'Basic realm="Ty gia USD-VND"'})
-
 
 def sheet():
     """Mở Sheet 1 lần rồi dùng lại; lần đầu tạo sẵn 2 tab để đọc không bị lỗi."""
@@ -108,18 +93,18 @@ def healthz():
     return {"ok": True}
 
 
-@app.get("/", dependencies=[Depends(xac_thuc)])
+@app.get("/")
 def trang_chu():
     return FileResponse(STATIC / "index.html")
 
 
-@app.get("/api/huong-dan", dependencies=[Depends(xac_thuc)])
+@app.get("/api/huong-dan")
 def huong_dan():
     """Nội dung USER_GUIDE.md (markdown) để trang web hiển thị trong hộp "Hướng dẫn"."""
     return PlainTextResponse(HUONG_DAN.read_text(encoding="utf-8"), media_type="text/markdown; charset=utf-8")
 
 
-@app.get("/api/data", dependencies=[Depends(xac_thuc)])
+@app.get("/api/data")
 def du_lieu():
     ss = sheet()
     try:
@@ -149,7 +134,7 @@ def du_lieu():
     }
 
 
-@app.post("/api/sync", dependencies=[Depends(xac_thuc)])
+@app.post("/api/sync")
 def dong_bo_ngay():
     ss = sheet()
     if not _sync_lock.acquire(blocking=False):
@@ -167,7 +152,7 @@ class TrangThaiIn(BaseModel):
     den: datetime | None = None                     # …tạm dừng đến thời điểm cụ thể (ISO, có múi giờ)
 
 
-@app.post("/api/trang-thai", dependencies=[Depends(xac_thuc)])
+@app.post("/api/trang-thai")
 def doi_trang_thai(body: TrangThaiIn):
     if body.trang_thai == "TAM_DUNG":
         if body.den is not None:

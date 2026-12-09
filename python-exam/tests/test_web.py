@@ -1,5 +1,4 @@
 """Test API web (FastAPI) với Sheet giả – không cần mở trình duyệt."""
-import base64
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -12,7 +11,6 @@ from web import app as web_app
 @pytest.fixture
 def client(ss, api, monkeypatch):
     monkeypatch.setattr(web_app, "_ss", ss)          # web dùng Sheet giả
-    monkeypatch.setattr(web_app, "APP_PASSWORD", "")
     return TestClient(web_app.app)
 
 
@@ -78,17 +76,6 @@ def test_trang_thai_sai_ten(client):
     assert client.post("/api/trang-thai", json={"trang_thai": "XYZ"}).status_code == 422
 
 
-def test_mat_khau(client, monkeypatch):
-    monkeypatch.setattr(web_app, "APP_PASSWORD", "bi-mat")
-    assert client.get("/").status_code == 401
-    assert client.post("/api/sync").status_code == 401
-    sai = base64.b64encode(b"nv:sai").decode()
-    assert client.get("/", headers={"Authorization": f"Basic {sai}"}).status_code == 401
-    dung = base64.b64encode(b"nv:bi-mat").decode()
-    assert client.get("/", headers={"Authorization": f"Basic {dung}"}).status_code == 200
-    assert client.get("/healthz").status_code == 200      # healthz luôn mở cho Render kiểm tra
-
-
 def test_api_data_chuan_hoa_ngay_va_sap_theo_thoi_gian(client, ss):
     """Sheet bị sort lại / ngày gõ tay → web vẫn nhận dữ liệu đúng thứ tự, đúng dạng ngày."""
     ws = exchange_rate.lay_tab(ss, exchange_rate.SHEET_DATA, exchange_rate.HEADERS_DATA)
@@ -109,11 +96,9 @@ def test_api_data_chuan_hoa_ngay_va_sap_theo_thoi_gian(client, ss):
     assert rows[-1]["ty_gia"] == 26005.75          # dòng ghi sau cùng của ngày nằm cuối
 
 
-def test_huong_dan_tra_dung_file_user_guide(client, monkeypatch):
+def test_huong_dan_tra_dung_file_user_guide(client):
     r = client.get("/api/huong-dan")
     assert r.status_code == 200
     assert r.text == (web_app.HUONG_DAN).read_text(encoding="utf-8")
     for muc in ("Bật / Tắt", "Xem kết quả", "Khi có lỗi"):       # đủ 3 nội dung đề bài yêu cầu
         assert muc in r.text
-    monkeypatch.setattr(web_app, "APP_PASSWORD", "bi-mat")
-    assert client.get("/api/huong-dan").status_code == 401

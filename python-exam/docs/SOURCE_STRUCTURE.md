@@ -29,14 +29,14 @@ PhuThao-CobiPet-Exam/
     │   └── SOURCE_STRUCTURE.md file này
     ├── exchange_rate.py        lõi: gọi API, chống trùng, ghi tab TyGiaQuyDoi / Lỗi, đọc/ghi Bật/Tắt, lịch chạy ở máy
     ├── web/
-    │   ├── app.py              máy chủ web FastAPI: /api/data, /api/sync, /api/trang-thai, /api/huong-dan, mật khẩu
+    │   ├── app.py              máy chủ web FastAPI: /api/data, /api/sync, /api/trang-thai, /api/huong-dan
     │   └── static/index.html   giao diện một trang (HTML/JS thuần, không cần build)
     ├── google-sheet/
     │   └── Menu.gs             (tuỳ chọn) menu Bật/Tắt ngay trong Google Sheet
     ├── tests/                  bộ test tự động (Sheet giả + API giả, không cần mạng)
     │   ├── conftest.py         Google Sheet giả, API giả
     │   ├── test_exchange_rate.py   quy tắc chống trùng, ghi lỗi, công tắc, lịch chạy
-    │   ├── test_web.py         các API của web, mật khẩu
+    │   ├── test_web.py         các API của web
     │   ├── test_chart_filter.py    gọi chart_filter.test.js (cần Node.js)
     │   └── chart_filter.test.js    kiểm tra lọc ngày của biểu đồ
     ├── scripts/                lệnh chạy trên Windows

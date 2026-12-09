@@ -3,8 +3,7 @@
 Hệ thống tự lấy tỷ giá mỗi ngày và lưu vào Google Sheet.
 
 ## 1. Mở trang
-1. Mở link IT gửi.
-2. Nhập **mật khẩu** → **Đăng nhập**.
+Mở link IT gửi.
 
 ## 2. Bật / Tắt chạy tự động
 1. Tìm **công tắc** cạnh chữ *"Chạy tự động"*.

@@ -81,7 +81,6 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
    |---|---|
    | `GOOGLE_CREDENTIALS_FILE=` | Đường dẫn tới file key, tính từ thư mục `python-exam`. Vd `../ten-file-key.json` |
    | `SHEET_ID=` | ID của Sheet (Bước 2) |
-   | `APP_PASSWORD=` | Để trống: chạy trên máy không hỏi mật khẩu |
    | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định `mỗi ngày lúc 8:00` |
 
 `.env` và file key đã được `.gitignore` chặn, nên **không bị đưa lên GitHub**.
@@ -112,7 +111,7 @@ Trên máy **không có cron của GitHub**. Mở **thêm một cửa sổ Power
 ```powershell
 .\scripts\run_tests.ps1
 ```
-Thấy `49 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `47 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
+Thấy `48 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `46 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
 
 #### 3.8. Thử gọi API (tuỳ chọn)
 ```powershell
@@ -145,13 +144,12 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
 ### Bước 5 – Đưa web lên Render
 1. Vào https://render.com và đăng nhập bằng GitHub.
 2. Bấm **New → Blueprint** → chọn repo ở Bước 4. Render tự đọc file `render.yaml`.
-3. Điền 3 biến:
+3. Điền 2 biến:
    - `GOOGLE_CREDENTIALS`: toàn bộ nội dung file JSON.
    - `SHEET_ID`
-   - `APP_PASSWORD`: mật khẩu để nhân viên đăng nhập. **Bắt buộc**: thiếu biến này thì web không khởi động.
 4. Bấm **Apply** và đợi 3–5 phút. Render trả về link dạng `https://ty-gia-usd-vnd.onrender.com`.
-5. Mở link, đăng nhập, bấm **Đồng bộ ngay** để kiểm tra.
-6. Gửi cho nhân viên: link, mật khẩu và file `docs/USER_GUIDE.pdf`.
+5. Mở link, bấm **Đồng bộ ngay** để kiểm tra.
+6. Gửi cho nhân viên: link và file `docs/USER_GUIDE.pdf`.
 
 Về sau, mỗi lần push code lên GitHub thì Render tự cập nhật.
 
@@ -178,7 +176,7 @@ cd python-exam
 | File | Kiểm tra gì |
 |---|---|
 | `tests/test_exchange_rate.py` | <ul><li>Ghi dòng mới; chạy 2 lần không trùng</li><li>9 case quy tắc trong ngày (`test_case1…9`): chạy nhiều lần cùng giá trị chỉ 1 dòng và "Số lần chạy" tăng đúng; giá trị đổi thì thêm dòng, không đè; cron và thủ công xen kẽ; sang ngày mới; dòng cũ chưa có cột đếm; tab cũ 5 cột tự nâng cấp</li><li>Số trong Sheet bị sửa tay → thêm dòng riêng; sang ngày mới → thêm dòng</li><li>Mọi kiểu lỗi API (HTTP 500, JSON hỏng, `result=error`, thiếu VND, mất mạng) đều được ghi vào tab Lỗi; thử lại 3 lần</li><li>Công tắc: Tắt, Tạm dừng, Tạm dừng hết hạn, chạy thủ công (FORCE)</li><li>Chữ lịch chạy hiện trên web</li></ul> |
-| `tests/test_web.py` | <ul><li>`/healthz`, `/api/huong-dan` (trả đúng USER_GUIDE.md, cần mật khẩu), `/api/data` (ngày gõ tay kiểu `dd/mm/yyyy` hay số serial vẫn đọc đúng; dòng rác bị bỏ; sắp theo thời gian)</li><li>`/api/sync`: thành công, không đổi, lỗi, bấm chồng → 409</li><li>`/api/trang-thai`: hợp lệ; dữ liệu sai → 400, 422</li><li>Mật khẩu: 401 / 200</li></ul> |
+| `tests/test_web.py` | <ul><li>`/healthz`, `/api/huong-dan` (trả đúng USER_GUIDE.md), `/api/data` (ngày gõ tay kiểu `dd/mm/yyyy` hay số serial vẫn đọc đúng; dòng rác bị bỏ; sắp theo thời gian)</li><li>`/api/sync`: thành công, không đổi, lỗi, bấm chồng → 409</li><li>`/api/trang-thai`: hợp lệ; dữ liệu sai → 400, 422</li></ul> |
 | `tests/test_chart_filter.py` + `tests/chart_filter.test.js` | <ul><li>Lọc ngày của biểu đồ (chạy bằng Node, lấy hàm thật trong `index.html`): 7/30/90 ngày đúng mốc đầu–cuối; mỗi ngày lấy dòng ghi muộn nhất; khoảng tuỳ chọn tính cả 2 đầu, đảo ngược vẫn đúng, bỏ trống 1 đầu; "Trong ngày" chỉ lấy hôm nay, sắp theo giờ, bỏ giờ hỏng; không lệch theo múi giờ máy</li></ul> |
 
 ## Bật / Tắt / Tạm dừng hoạt động thế nào
@@ -218,7 +216,7 @@ Khi chạy trên máy: công tắc nằm trong **cùng Sheet**, nên bấm nút 
 | GitHub Actions **không chạy được web**: máy chỉ sống vài phút rồi tắt, và không có địa chỉ để truy cập từ ngoài. | Tách vai: Actions chỉ chạy cron, web chạy trên Render. |
 | Cấp quyền Google phức tạp hơn Apps Script (Service Account, key, chia sẻ Sheet). | Có hướng dẫn từng bước (Bước 1–2). Key chỉ nằm trong Secrets / biến môi trường. |
 | Rủi ro lộ key. | `.gitignore` chặn `*.json` và `.env`. Nếu lộ: xoá key trong Google Cloud, tạo key mới. |
-| Web công khai thì ai có link cũng bấm được nút. | `APP_PASSWORD` bắt buộc trên Render (Basic Auth). |
+| Web **không có đăng nhập**: ai có link cũng xem và bấm được nút (kể cả Tắt). | Chỉ gửi link cho nhân viên nội bộ. Mọi lần chạy đều ghi vào Sheet nên dễ kiểm tra lại; không có thao tác nào xoá dữ liệu. |
 | Render free **ngủ** sau 15 phút, lần mở đầu chờ 30–50 giây. | Chỉ ảnh hưởng tốc độ mở trang. Cron vẫn chạy bên GitHub. |
 | Cron tính theo **UTC** và có thể **trễ 5–30 phút**. | Ghi chú `0 1 * * *` = 8h VN. Nguồn chỉ cập nhật 1 lần/ngày nên trễ không ảnh hưởng. |
 | Repo public: lịch tự tắt sau 60 ngày không có commit. | Dùng repo Private. |
