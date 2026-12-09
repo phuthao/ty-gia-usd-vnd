@@ -1,0 +1,35 @@
+name: Tỷ giá USD-VND hằng ngày
+
+on:
+  schedule:
+    # Mỗi ngày lúc 08:00 giờ VN. Cron tính theo UTC: 01:00 UTC = 08:00 VN.
+    # Đổi giờ thì sửa cả GIO_CHAY / LICH_CHAY trong python-exam/exchange_rate.py cho khớp.
+    - cron: "0 1 * * *"
+  workflow_dispatch: {}   # nút "Run workflow" để chạy tay
+
+# Không cho 2 lần chạy chồng lên nhau
+concurrency:
+  group: tygia
+  cancel-in-progress: false
+
+jobs:
+  ghi-ty-gia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: python-exam/requirements.txt
+
+      - run: pip install -r python-exam/requirements.txt
+
+      - name: Lấy tỷ giá và ghi vào Google Sheet
+        run: python python-exam/exchange_rate.py
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}

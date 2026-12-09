@@ -1,0 +1,22 @@
+# Cấu hình deploy web lên Render (https://render.com) – Render tự đọc file này khi tạo "Blueprint".
+# Cron hằng ngày KHÔNG chạy ở đây mà ở GitHub Actions (.github/workflows/exchange-rate.yml).
+services:
+  - type: web
+    name: ty-gia-usd-vnd
+    runtime: python
+    plan: free
+    region: singapore              # gần Việt Nam nhất
+    rootDir: python-exam
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn web.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeploy: true               # push lên GitHub là tự deploy lại
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GOOGLE_CREDENTIALS     # dán TOÀN BỘ nội dung file key .json
+        sync: false
+      - key: SHEET_ID
+        sync: false
+      - key: APP_PASSWORD           # mật khẩu vào web (bắt buộc)
+        sync: false

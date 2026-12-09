@@ -1,0 +1,7 @@
+requests==2.32.3
+gspread==6.1.4
+google-auth==2.35.0
+tzdata==2024.2
+# Web UI
+fastapi==0.115.6
+uvicorn==0.34.0

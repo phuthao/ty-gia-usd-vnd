@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tỷ giá USD → VND</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💱</text></svg>">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8; --surface: #ffffff; --border: #e3e6ea;
+    --text: #191919; --text-2: #5f6368; --text-3: #8a8f96;
+    --series-1: #257de0; --grid: #eceef1;
+    --primary: #1b64be; --primary-text: #ffffff; --primary-hover: #1757ac;
+    --good: #0aac23; --good-bg: #e7f6ea; --good-text: #006c10;
+    --warn: #fbb315; --warn-bg: #fff6df; --warn-text: #7a5300;
+    --crit: #dc3c3d; --crit-bg: #fdecec; --crit-text: #a32020;
+    --off: #8a8f96; --off-bg: #eef0f2;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #111213; --surface: #191919; --border: #2c2e31;
+      --text: #efefef; --text-2: #a8adb3; --text-3: #7d8288;
+      --series-1: #338ced; --grid: #26282b;
+      --primary: #338ced; --primary-text: #0b1420; --primary-hover: #519ced;
+      --good-bg: #12301a; --good-text: #6fd67f;
+      --warn-bg: #332a10; --warn-text: #f5c95a;
+      --crit-bg: #3a1a1a; --crit-text: #f19a9a;
+      --off-bg: #26282b;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111213; --surface: #191919; --border: #2c2e31;
+    --text: #efefef; --text-2: #a8adb3; --text-3: #7d8288;
+    --series-1: #338ced; --grid: #26282b;
+    --primary: #338ced; --primary-text: #0b1420; --primary-hover: #519ced;
+    --good-bg: #12301a; --good-text: #6fd67f;
+    --warn-bg: #332a10; --warn-text: #f5c95a;
+    --crit-bg: #3a1a1a; --crit-text: #f19a9a;
+    --off-bg: #26282b;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--text-2); font-weight: 600; }
+  a { color: var(--primary); }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { .card { padding: 16px; } .controls .row > * { flex-basis: 40%; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); min-width: 0; }
+  .full { grid-column: 1 / -1; }
+
+  .head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn-link { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border);
+              background: var(--surface); color: var(--text); font-weight: 600; font-size: 14px; text-decoration: none; }
+  .btn-link:hover { background: var(--off-bg); }
+  .btn-link[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  /* chip trạng thái: màu chỉ ở chấm, chữ dùng màu chữ */
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; background: var(--off-bg); }
+  .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--off); }
+  .chip.BAT { background: var(--good-bg); color: var(--good-text); } .chip.BAT .dot { background: var(--good); }
+  .chip.TAM_DUNG { background: var(--warn-bg); color: var(--warn-text); } .chip.TAM_DUNG .dot { background: var(--warn); }
+  .chip.TAT { color: var(--text-2); }
+
+  /* số lớn */
+  .hero-label { color: var(--text-2); font-size: 14px; }
+  .hero { font-size: clamp(36px, 7vw, 52px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+  .hero small { font-size: .42em; font-weight: 600; color: var(--text-2); margin-left: 6px; }
+  .meta { color: var(--text-2); font-size: 13.5px; }
+  .meta:empty { display: none; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .fact { background: var(--off-bg); border-radius: 10px; padding: 10px 12px; }
+  .fact-k { font-size: 12.5px; color: var(--text-2); }
+  .fact-v { font-size: 15px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .src { margin-top: 10px; font-size: 12.5px; color: var(--text-3); }
+  .src a { color: inherit; }
+  .saved { margin-top: 14px; padding: 10px 12px; border-radius: 8px; font-size: 14px; display: flex; gap: 8px; align-items: flex-start; }
+  .saved.ok { background: var(--good-bg); color: var(--good-text); }
+  .saved.warn { background: var(--warn-bg); color: var(--warn-text); }
+  .delta { font-weight: 600; }
+
+  /* nút */
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 9px 14px; min-height: 40px; }
+  button:hover:not(:disabled) { border-color: var(--text-3); }
+  button:disabled { opacity: .55; cursor: progress; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 600; width: 100%; font-size: 16px; min-height: 48px; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .controls { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .controls .row > * { flex: 1 1 auto; }
+  /* công tắc bật/tắt */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .toggle-title { font-weight: 600; }
+  .switch { position: relative; flex: 0 0 auto; width: 56px; min-height: 0; height: 32px; padding: 0; border-radius: 999px;
+            border: 0; background: var(--off); cursor: pointer; transition: background .2s; }
+  .switch .knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff;
+                  box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+  .switch[aria-checked="true"] { background: var(--good); }
+  .switch[aria-checked="true"] .knob { transform: translateX(24px); }
+  .switch:disabled { opacity: .6; cursor: wait; }
+  .switch:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  select, input { font: inherit; padding: 8px 10px; min-height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .hint { color: var(--text-3); font-size: 13px; margin-top: 10px; }
+  input[type="date"] { min-height: 36px; padding: 4px 8px; }
+
+  /* biểu đồ */
+  .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; min-height: 32px; padding: 4px 12px; font-size: 13px; }
+  .seg button[aria-pressed="true"] { background: var(--off-bg); font-weight: 600; }
+  .chart-range { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: flex-end; margin-top: 10px; font-size: 14px; color: var(--text-2); }
+  .chart-range label { display: inline-flex; align-items: center; gap: 6px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: 260px; touch-action: pan-y; }
+  .chart .axis { fill: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .chart .lbl { fill: var(--text); font-size: 12px; font-weight: 600; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; transform: translate(-50%, -100%); display: none; }
+  .tip b { font-variant-numeric: tabular-nums; }
+  .empty { color: var(--text-3); padding: 40px 0; text-align: center; }
+
+  /* bảng */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--text-2); padding: 8px 12px; }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--primary); font-weight: 600; }
+  .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--crit-bg); color: var(--crit-text); font-size: 12px; font-weight: 700; text-align: center; }
+  .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--text-2); font-weight: 600; font-size: 13px; position: sticky; top: 0; background: var(--surface); }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.err { color: var(--crit-text); word-break: break-word; }
+
+  .banner { display: none; margin-bottom: 16px; padding: 12px 14px; border-radius: 10px; background: var(--crit-bg); color: var(--crit-text); }
+  footer { margin-top: 20px; color: var(--text-3); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  /* hộp thoại thông báo */
+  dialog.msg { border: 0; padding: 0; border-radius: 16px; width: min(440px, calc(100% - 32px)); background: var(--surface); color: var(--text);
+               box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog.msg::backdrop { background: rgba(10,12,16,.55); }
+  dialog.msg[open] { animation: hien .16s ease-out; }
+  @keyframes hien { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .msg-body { padding: 28px 24px 8px; text-align: center; }
+  .msg-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; margin: 0 auto 14px; background: var(--off-bg); }
+  .msg.success .msg-icon { background: var(--good-bg); }
+  .msg.info .msg-icon { background: var(--off-bg); }
+  .msg.warn .msg-icon { background: var(--warn-bg); }
+  .msg.error .msg-icon { background: var(--crit-bg); }
+  .msg-title { font-size: 19px; font-weight: 700; margin: 0 0 8px; }
+  .msg-text { color: var(--text-2); font-size: 15px; margin: 0; white-space: pre-line; }
+  .msg-detail { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--off-bg); text-align: left; font-size: 14px; }
+  .msg-detail div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .msg-detail b { font-variant-numeric: tabular-nums; text-align: right; }
+  .msg.error .msg-detail { background: var(--crit-bg); color: var(--crit-text); word-break: break-word; display: block; }
+  .msg-actions { padding: 16px 24px 22px; }
+  .msg-actions button { width: 100%; min-height: 46px; font-weight: 600; font-size: 16px; background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+  button.btn-link { cursor: pointer; font-family: inherit; }
+  /* hộp hướng dẫn sử dụng (nội dung lấy từ USER_GUIDE.md) */
+  dialog.guide { border: 0; padding: 0; border-radius: 16px; width: min(780px, calc(100% - 24px)); max-height: 88vh;
+                 background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog.guide[open] { display: flex; flex-direction: column; animation: hien .16s ease-out; }
+  dialog.guide::backdrop { background: rgba(10,12,16,.55); }
+  .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .guide-head h3 { margin: 0; font-size: 18px; }
+  .guide-head button { min-width: 40px; min-height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 18px; cursor: pointer; }
+  .guide-body { overflow: auto; padding: 4px 22px 18px; font-size: 15px; line-height: 1.6; }
+  .guide-body h2 { font-size: 17px; margin: 22px 0 8px; }
+  .guide-body p { margin: 8px 0; }
+  .guide-body ul, .guide-body ol { margin: 6px 0; padding-left: 22px; }
+  .guide-body li { margin: 3px 0; }
+  .guide-body blockquote { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); }
+  .guide-body blockquote p { margin: 0; }
+  .guide-body hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+  .guide-body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+  .guide-body th, .guide-body td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  .guide-body th { background: var(--off-bg); }
+  .guide-body code { background: var(--off-bg); padding: 1px 5px; border-radius: 5px; }
+  .guide-foot { padding: 12px 20px 16px; border-top: 1px solid var(--border); }
+  .guide-foot button { width: 100%; min-height: 44px; font-weight: 600; font-size: 16px; border-radius: 10px; cursor: pointer;
+                       background: var(--primary); color: var(--primary-text); border: 1px solid var(--primary); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>💱 Tỷ giá USD → VND</h1>
+    <div class="head-right">
+      <button id="btn-guide" class="btn-link" type="button" aria-haspopup="dialog">📖 Hướng dẫn</button>
+      <a id="btn-sheet" class="btn-link" href="#" target="_blank" rel="noopener" aria-disabled="true">📊 Mở Google Sheet ↗</a>
+      <span id="chip" class="chip" role="status"><span class="dot"></span><span id="chip-text">Đang tải…</span></span>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="alert"></div>
+
+  <div class="grid">
+    <!-- Tỷ giá trực tiếp -->
+    <section class="card" aria-labelledby="h-live">
+      <h2 id="h-live">Tỷ giá hiện tại</h2>
+      <div class="hero-label">1 USD =</div>
+      <div class="hero" id="live">—<small>VND</small></div>
+      <div class="facts" id="live-facts" hidden>
+        <div class="fact"><div class="fact-k">🕖 Cập nhật lúc</div><div class="fact-v" id="f-last">—</div></div>
+        <div class="fact"><div class="fact-k">⏭️ Lần cập nhật tới</div><div class="fact-v" id="f-next">—</div></div>
+      </div>
+      <div class="meta" id="live-meta">Đang tải…</div>
+      <div class="src">Nguồn: <b>open.er-api.com</b> · làm mới <b>mỗi ngày 1 lần</b>
+        <a href="https://www.exchangerate-api.com/docs/free" target="_blank" rel="noopener" title="Tài liệu của nhà cung cấp">(tài liệu ↗)</a></div>
+      <div class="saved warn" id="saved" style="display:none"></div>
+    </section>
+
+    <!-- Điều khiển -->
+    <section class="card" aria-labelledby="h-ctl">
+      <h2 id="h-ctl">Cập nhật vào Google Sheet</h2>
+      <button class="btn-primary" id="btn-sync">🔄 Đồng bộ ngay</button>
+      <div class="hint">Lấy tỷ giá mới nhất và lưu vào Google Sheet.</div>
+
+      <div class="controls">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title" id="lbl-auto">Chạy tự động <span class="lich">mỗi ngày lúc 8:00</span></div>
+            <div class="hint" id="auto-state" style="margin-top:2px">Đang tải…</div>
+          </div>
+          <button id="sw-auto" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-auto" disabled>
+            <span class="knob"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Biểu đồ -->
+    <section class="card full" aria-labelledby="h-chart">
+      <div class="chart-head">
+        <h2 id="h-chart" style="margin:0">Diễn biến tỷ giá đã lưu</h2>
+        <div class="seg" role="group" aria-label="Khoảng thời gian">
+          <button data-days="1" aria-pressed="false" title="Hôm nay, theo giờ">Trong ngày</button>
+          <button data-days="7" aria-pressed="false">7 ngày</button>
+          <button data-days="30" aria-pressed="true">30 ngày</button>
+          <button data-days="90" aria-pressed="false">90 ngày</button>
+          <button data-days="custom" aria-pressed="false">Tuỳ chọn…</button>
+        </div>
+      </div>
+      <div class="chart-range" id="chart-range" hidden>
+        <label>Từ ngày <input type="date" id="tu-ngay"></label>
+        <label>Đến ngày <input type="date" id="den-ngay"></label>
+      </div>
+      <div class="chart" id="chart">
+        <svg id="svg" role="img" aria-labelledby="h-chart" tabindex="0"></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+    </section>
+
+    <!-- Bảng -->
+    <section class="card full">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="hist">Lịch sử tỷ giá</button>
+        <button role="tab" aria-selected="false" data-tab="err">Lỗi gần đây <span class="badge" id="err-count" style="display:none">0</span></button>
+      </div>
+      <div class="table-wrap" id="tab-hist"></div>
+      <div class="table-wrap" id="tab-err" hidden></div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Nguồn: open.er-api.com · Dữ liệu lưu tại <a id="sheet-link" href="#" target="_blank" rel="noopener">Google Sheet ↗</a></span>
+    <span id="loaded-at"></span>
+  </footer>
+</div>
+<dialog class="guide" id="guide" aria-labelledby="guide-title">
+  <div class="guide-head">
+    <h3 id="guide-title">📖 Hướng dẫn sử dụng</h3>
+    <form method="dialog"><button aria-label="Đóng hướng dẫn">✕</button></form>
+  </div>
+  <div class="guide-body" id="guide-body">Đang tải…</div>
+  <form method="dialog" class="guide-foot"><button>Đã hiểu</button></form>
+</dialog>
+<dialog class="msg" id="msg" aria-labelledby="msg-title" aria-describedby="msg-text">
+  <div class="msg-body">
+    <div class="msg-icon" id="msg-icon" aria-hidden="true"></div>
+    <h3 class="msg-title" id="msg-title"></h3>
+    <p class="msg-text" id="msg-text"></p>
+    <div class="msg-detail" id="msg-detail" hidden></div>
+  </div>
+  <form method="dialog" class="msg-actions"><button id="msg-ok" value="ok">Đã hiểu</button></form>
+</dialog>
+
+<script>
+const API_NGUON = "https://open.er-api.com/v6/latest/USD";
+const fmt2 = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ddmm = (iso) => { const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
+const gioVN = (d) => d.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+
+/** Mốc thời gian dễ đọc: "07:02 hôm nay", "07:22 ngày mai", "07:02 · 05/12" */
+function moc(d) {
+  const ngay = (x) => x.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });   // YYYY-MM-DD theo giờ VN
+  const gio = d.toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
+  const lech = Math.round((Date.parse(ngay(d)) - Date.parse(ngay(new Date()))) / 864e5);
+  const ten = { "-1": "hôm qua", 0: "hôm nay", 1: "ngày mai" }[lech];
+  return ten ? `${gio} ${ten}` : `${gio} · ${ddmm(ngay(d)).slice(0, 5)}`;
+}
+
+let DATA = null, LIVE = null, DAYS = 30;
+
+/** Hộp thoại thông báo. loai: success | info | warn | error.
+ *  chiTiet: mảng [nhãn, giá trị] hiển thị dạng bảng nhỏ, hoặc chuỗi (vd. nội dung lỗi). */
+function thongBao({ loai = "info", tieuDe, noiDung = "", chiTiet = null }) {
+  const icon = { success: "✅", info: "ℹ️", warn: "⚠️", error: "❌" }[loai];
+  const d = $("msg");
+  d.className = "msg " + loai;
+  $("msg-icon").textContent = icon;
+  $("msg-title").textContent = tieuDe;
+  $("msg-text").textContent = noiDung;
+  const box = $("msg-detail");
+  if (Array.isArray(chiTiet) && chiTiet.length) {
+    box.innerHTML = chiTiet.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+    box.hidden = false;
+  } else if (chiTiet) {
+    box.textContent = chiTiet; box.hidden = false;
+  } else box.hidden = true;
+  if (d.open) d.close();
+  d.showModal();
+  $("msg-ok").focus();
+}
+$("msg").addEventListener("click", (e) => { if (e.target === $("msg")) $("msg").close(); });  // bấm ra ngoài để đóng
+
+/** Markdown đơn giản → HTML, chỉ đủ cho USER_GUIDE.md: tiêu đề, bảng, danh sách (kể cả lồng 1 cấp),
+ *  trích dẫn ">", đường kẻ "---", **đậm**, *nghiêng*, `code`. Chữ được escape trước nên không chèn được HTML lạ. */
+function mdToHtml(md) {
+  const inl = (t) => esc(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\*(.+?)\*/g, "<i>$1</i>");
+  const o = [], L = String(md).replace(/\r/g, "").split("\n");
+  for (let i = 0; i < L.length;) {
+    const l = L[i], t = l.trim();
+    if (!t) { i++; continue; }
+    let m;
+    if ((m = t.match(/^(#{1,3})\s+(.*)$/))) { const n = m[1].length; o.push(`<h${n}>${inl(m[2])}</h${n}>`); i++; continue; }
+    if (/^-{3,}$/.test(t)) { o.push("<hr>"); i++; continue; }
+    if (t.startsWith("|")) {
+      const cells = (s) => s.trim().replace(/^\||\|$/g, "").split("|").map((c) => inl(c.trim()));
+      const rows = [];
+      while (i < L.length && L[i].trim().startsWith("|")) rows.push(L[i++]);
+      const body = rows.filter((r, k) => !(k === 1 && /^[\s|:-]+$/.test(r)));
+      o.push("<table><thead><tr>" + cells(body[0]).map((c) => `<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
+        body.slice(1).map((r) => "<tr>" + cells(r).map((c) => `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (t.startsWith(">")) {
+      const q = [];
+      while (i < L.length && L[i].trim().startsWith(">")) q.push(L[i++].trim().replace(/^>\s?/, ""));
+      o.push(`<blockquote><p>${inl(q.join(" "))}</p></blockquote>`); continue;
+    }
+    if (/^(\d+\.|-)\s/.test(t)) {
+      const tag = /^\d+\./.test(t) ? "ol" : "ul", items = [];
+      while (i < L.length && L[i].trim()) {
+        const s = L[i], st = s.trim(), sau = /^\s{2,}/.test(s);
+        if (sau && /^-\s/.test(st) && items.length) { (items[items.length - 1].con ||= []).push(st.replace(/^-\s+/, "")); i++; }
+        else if (!sau && /^(\d+\.|-)\s/.test(st)) { items.push({ txt: st.replace(/^(\d+\.|-)\s+/, "") }); i++; }
+        else break;
+      }
+      o.push(`<${tag}>` + items.map((it) => `<li>${inl(it.txt)}` +
+        (it.con ? "<ul>" + it.con.map((c) => `<li>${inl(c)}</li>`).join("") + "</ul>" : "") + "</li>").join("") + `</${tag}>`);
+      continue;
+    }
+    const p = [];
+    while (i < L.length && L[i].trim() && !/^(#{1,3}\s|\||>|-{3,}$|\d+\.\s|-\s)/.test(L[i].trim())) p.push(L[i++].trim());
+    if (!p.length) { p.push(t); i++; }
+    o.push(`<p>${inl(p.join(" "))}</p>`);
+  }
+  return o.join("\n");
+}
+
+let GUIDE_OK = false;
+async function moHuongDan() {
+  const d = $("guide");
+  d.showModal();
+  if (GUIDE_OK) return;
+  try {
+    const res = await fetch("/api/huong-dan");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    // bỏ dòng tiêu đề "# ..." trong file vì hộp đã có tiêu đề riêng
+    $("guide-body").innerHTML = mdToHtml((await res.text()).replace(/^#\s[^\n]*\n/, ""));
+    GUIDE_OK = true;
+  } catch (e) {
+    $("guide-body").textContent = "Không tải được hướng dẫn (" + e.message + "). Hãy tải lại trang rồi thử lại.";
+  }
+}
+$("btn-guide").addEventListener("click", moHuongDan);
+$("guide").addEventListener("click", (e) => { if (e.target === $("guide")) $("guide").close(); });  // bấm ra ngoài để đóng
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail || `Lỗi ${res.status}`);
+  return body;
+}
+
+/* ---------- 1. Tỷ giá trực tiếp (trình duyệt gọi thẳng nguồn) ---------- */
+async function taiLive() {
+  try {
+    const r = await fetch(API_NGUON, { cache: "no-store" });
+    const d = await r.json();
+    if (d.result !== "success" || !(d.rates?.VND > 0)) throw new Error("dữ liệu không hợp lệ");
+    LIVE = d;
+    $("live").innerHTML = `${fmt2.format(d.rates.VND)}<small>VND</small>`;
+    $("f-last").textContent = moc(new Date(d.time_last_update_unix * 1000));
+    $("f-next").textContent = "~" + moc(new Date(d.time_next_update_unix * 1000));
+    $("live-facts").hidden = false;
+    $("live-meta").textContent = "";
+  } catch (e) {
+    LIVE = null;
+    $("live-facts").hidden = true;
+    $("live-meta").textContent = "⚠️ Không gọi được nguồn trực tiếp – đang hiển thị số đã lưu trong Sheet.";
+  }
+  veTomTat();
+}
+
+/* ---------- 2. Dữ liệu từ Google Sheet ---------- */
+async function taiDuLieu() {
+  try {
+    DATA = await api("/api/data");
+    $("banner").style.display = "none";
+  } catch (e) {
+    $("banner").textContent = "⚠️ Không đọc được Google Sheet: " + e.message;
+    $("banner").style.display = "block";
+    return;
+  }
+  $("sheet-link").href = DATA.sheet_url;
+  $("btn-sheet").href = DATA.sheet_url; $("btn-sheet").removeAttribute("aria-disabled");
+  $("loaded-at").textContent = "Cập nhật trang lúc " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  veTrangThai(DATA.trang_thai);
+  veTomTat();
+  veBieuDo();
+  veBang();
+}
+
+function veTrangThai(tt) {
+  if (tt.lich) document.querySelectorAll(".lich").forEach((el) => (el.textContent = tt.lich));
+  const chip = $("chip");
+  chip.className = "chip " + tt.trang_thai;
+  const icon = { BAT: "▶️", TAM_DUNG: "⏸️", TAT: "⏹️" }[tt.trang_thai] || "";
+  $("chip-text").textContent = `${icon} ${tt.mo_ta}`;
+  // Công tắc: chỉ BẬT mới gạt sang phải. Trạng thái Tạm dừng (đặt từ menu trong Sheet) hiển thị như đang tắt.
+  const sw = $("sw-auto");
+  sw.setAttribute("aria-checked", tt.trang_thai === "BAT");
+  sw.disabled = false;
+  $("auto-state").textContent = tt.trang_thai === "BAT" ? "Đang bật" : tt.trang_thai === "TAT" ? "Đang tắt" : tt.mo_ta;
+}
+
+function veTomTat() {
+  if (!DATA) return;
+  const rows = DATA.ty_gia;
+  const cuaHomNay = rows.filter((r) => r.ngay === DATA.hom_nay);
+  const homNay = cuaHomNay[cuaHomNay.length - 1];
+  const box = $("saved");
+  box.style.display = "flex";
+  if (!LIVE && rows.length) {
+    const last = rows[rows.length - 1];
+    $("live").innerHTML = `${fmt2.format(last.ty_gia)}<small>VND</small>`;
+  }
+  if (homNay) {
+    const truoc = [...rows].reverse().find((r) => r.ngay < DATA.hom_nay);
+    let delta = "";
+    if (truoc) {
+      const d = homNay.ty_gia - truoc.ty_gia;
+      const mui = d > 0 ? "▲" : d < 0 ? "▼" : "■";
+      delta = ` · <span class="delta">${mui} ${d > 0 ? "+" : ""}${fmt2.format(d)}</span> so với ${ddmm(truoc.ngay)}`;
+    }
+    box.className = "saved ok";
+    box.innerHTML = `<span>✅</span><span>Đã lưu hôm nay: <b>${fmt2.format(homNay.ty_gia)}</b> lúc ${esc(String(homNay.ghi_luc).slice(11, 16))}` +
+      ` (${cuaHomNay.length} dòng)${delta}</span>`;
+  } else {
+    box.className = "saved warn";
+    box.innerHTML = `<span>⚠️</span><span>Hôm nay (${ddmm(DATA.hom_nay)}) <b>chưa có dữ liệu</b> trong Sheet. Bấm <b>Đồng bộ ngay</b> để lấy.</span>`;
+  }
+}
+
+/* ---------- 3. Biểu đồ đường (SVG thuần) ---------- */
+function niceStep(range, target = 4) {
+  const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+
+/**
+ * Chọn các điểm để vẽ biểu đồ (hàm thuần, không đụng DOM – để test được).
+ *  rows  : DATA.ty_gia (server đã chuẩn hoá ngày "YYYY-MM-DD", giờ "YYYY-MM-DD HH:MM:SS", sắp theo thời gian)
+ *  cheDo : 1 = Trong ngày | 7 | 30 | 90 | "custom"
+ *  homNay: "YYYY-MM-DD" theo giờ VN (server trả về)
+ *  tu/den: "YYYY-MM-DD" khi cheDo = "custom" (có thể trống)
+ * Trả về { pts: [{ r, t, v }], t0, t1, moTa }.
+ */
+function diemBieuDo(rows, cheDo, homNay, tu, den) {
+  const NGAY = /^\d{4}-\d{2}-\d{2}$/;
+  const all = (rows || []).filter((r) => typeof r.ty_gia === "number" && Number.isFinite(r.ty_gia) && NGAY.test(r.ngay));
+  // "2026-12-09 18:40:21" → mốc thời gian; cùng một cách đổi cho mọi điểm nên vị trí tương đối luôn đúng
+  const moc = (s) => Date.parse(String(s).replace(" ", "T"));
+
+  if (cheDo === 1) {   // Trong ngày: mỗi dòng của hôm nay là 1 điểm, trục ngang theo "Ghi lúc"
+    const t0 = moc(`${homNay} 00:00:00`);
+    const pts = all.filter((r) => r.ngay === homNay)
+      .map((r) => ({ r, t: moc(r.ghi_luc), v: r.ty_gia }))
+      .filter((p) => Number.isFinite(p.t))              // bỏ dòng có "Ghi lúc" không đọc được
+      .sort((a, b) => a.t - b.t);
+    return { pts, t0, t1: t0 + 864e5, moTa: "hôm nay" };
+  }
+
+  let moTa;
+  if (cheDo === "custom") {
+    if (tu && den && tu > den) [tu, den] = [den, tu];
+    moTa = `từ ${tu ? ddmm(tu) : "…"} đến ${den ? ddmm(den) : "…"}`;
+  } else {             // N ngày gần nhất, tính cả hôm nay
+    tu = new Date(Date.parse(homNay) - (cheDo - 1) * 864e5).toISOString().slice(0, 10);
+    den = homNay;
+    moTa = `${cheDo} ngày qua`;
+  }
+  // Mỗi ngày 1 điểm: dòng có "Ghi lúc" muộn nhất của ngày đó (không phụ thuộc thứ tự dòng)
+  const theoNgay = new Map();
+  all.forEach((r) => {
+    const cu = theoNgay.get(r.ngay);
+    if (!cu || String(r.ghi_luc) >= String(cu.ghi_luc)) theoNgay.set(r.ngay, r);
+  });
+  const pts = [...theoNgay.values()]
+    .filter((r) => (!tu || r.ngay >= tu) && (!den || r.ngay <= den))
+    .sort((a, b) => (a.ngay < b.ngay ? -1 : 1))
+    .map((r) => ({ r, t: Date.parse(r.ngay), v: r.ty_gia }));
+  return { pts, t0: pts.length ? pts[0].t : 0, t1: pts.length ? pts[pts.length - 1].t : 0, moTa };
+}
+
+function veBieuDo() {
+  const svg = $("svg"), tip = $("tip");
+  const motNgay = DAYS === 1;   // "Trong ngày": trục ngang theo GIỜ hôm nay; các chế độ khác theo NGÀY
+  const { pts, t0, t1, moTa } = diemBieuDo(DATA?.ty_gia, DAYS,
+    DATA.hom_nay, $("tu-ngay").value, $("den-ngay").value);
+  pts.forEach((p) => {
+    const r = p.r;
+    if (motNgay) {
+      p.tip = `${String(r.ghi_luc).slice(11, 16)} · <b>${fmt2.format(r.ty_gia)}</b> VND · ${esc(r.kieu)}` +
+              (Number(r.so_lan) > 1 ? ` · chạy ${esc(r.so_lan)} lần` : "");
+    } else {
+      p.nhan = ddmm(r.ngay).slice(0, 5);
+      p.tip = `${ddmm(r.ngay)} · <b>${fmt2.format(r.ty_gia)}</b> VND`;
+    }
+  });
+  svg.innerHTML = ""; tip.style.display = "none";
+  if (!pts.length) {
+    svg.style.display = "none";
+    $("chart").querySelector(".empty")?.remove();
+    $("chart").insertAdjacentHTML("beforeend", `<div class="empty">Chưa có dữ liệu ${moTa}.</div>`);
+    return;
+  }
+  svg.style.display = ""; $("chart").querySelector(".empty")?.remove();
+
+  const W = svg.clientWidth || 800, H = 260, m = { t: 20, r: 24, b: 30, l: 64 };
+  const x = (t) => (t1 === t0 ? (m.l + W - m.r) / 2 : m.l + ((t - t0) / (t1 - t0)) * (W - m.l - m.r));
+  let lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+  const pad = Math.max((hi - lo) * 0.2, hi * 0.0008);
+  lo -= pad; hi += pad;
+  const step = niceStep(hi - lo);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("aria-label", `Tỷ giá USD→VND ${moTa}: ${pts.length} điểm, từ ${fmt2.format(pts[0].v)} đến ${fmt2.format(pts[pts.length - 1].v)}`);
+
+  for (let v = lo; v <= hi + step / 2; v += step) {           // lưới ngang + nhãn trục Y
+    el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 });
+    el("text", { x: m.l - 10, y: y(v) + 4, "text-anchor": "end", class: "axis" }, fmt0.format(v));
+  }
+  if (motNgay) {                                               // nhãn trục X: mỗi 3 hoặc 6 giờ
+    const buoc = (W - m.l - m.r) / 8 >= 60 ? 3 : 6;
+    for (let h = 0; h <= 24; h += buoc) {
+      el("text", { x: x(t0 + h * 36e5), y: H - 8, "text-anchor": h === 0 ? "start" : h === 24 ? "end" : "middle", class: "axis" },
+         `${String(h).padStart(2, "0")}:00`);
+    }
+  } else {                                                     // nhãn trục X: một số ngày rải đều
+    const nTick = Math.min(pts.length, Math.max(2, Math.floor((W - m.l - m.r) / 90)));
+    const used = new Set();
+    for (let i = 0; i < nTick; i++) {
+      const idx = pts.length === 1 ? 0 : Math.round((i * (pts.length - 1)) / (nTick - 1));
+      if (used.has(idx)) continue; used.add(idx);
+      el("text", { x: x(pts[idx].t), y: H - 8, "text-anchor": "middle", class: "axis" }, pts[idx].nhan);
+    }
+  }
+  if (pts.length > 1) {
+    // Line with markers: nối thẳng các điểm
+    const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+    el("path", { d, fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+  }
+  // Marker cho mọi điểm dữ liệu (viền màu nền 2px để tách khỏi đường)
+  pts.slice(0, -1).forEach((p) => el("circle", { cx: x(p.t), cy: y(p.v), r: 4, fill: "var(--series-1)", stroke: "var(--surface)", "stroke-width": 2 }));
+  const last = pts[pts.length - 1], lx = x(last.t), ly = y(last.v);
+  el("circle", { cx: lx, cy: ly, r: 5, fill: "var(--series-1)", stroke: "var(--surface)", "stroke-width": 2 });
+  const giua = pts.length === 1 || lx < m.l + 80;
+  el("text", { x: Math.min(lx, W - m.r), y: ly - 12, "text-anchor": giua ? (lx < m.l + 80 ? "start" : "middle") : "end", class: "lbl" }, fmt2.format(last.v));
+
+  // lớp hover: đường dóng + điểm + tooltip
+  const vline = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--text-3)", "stroke-width": 1, "stroke-dasharray": "3 3", visibility: "hidden" });
+  const dot = el("circle", { r: 5, fill: "var(--series-1)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+  const hit = el("rect", { x: m.l - 10, y: 0, width: W - m.l - m.r + 20, height: H, fill: "transparent" });
+  let cur = pts.length - 1;
+  const show = (i) => {
+    cur = i; const p = pts[i], px = x(p.t), py = y(p.v);
+    vline.setAttribute("x1", px); vline.setAttribute("x2", px); vline.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("visibility", "visible");
+    const k = svg.clientWidth / W;
+    tip.innerHTML = p.tip;
+    tip.style.display = "block";
+    tip.style.left = Math.min(Math.max(px * k, 110), svg.clientWidth - 110) + "px";
+    tip.style.top = py * k - 12 + "px";
+  };
+  const hide = () => { vline.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.style.display = "none"; };
+  hit.addEventListener("pointermove", (ev) => {
+    const r = svg.getBoundingClientRect(), mx = ((ev.clientX - r.left) / r.width) * W;
+    let best = 0; pts.forEach((p, i) => { if (Math.abs(x(p.t) - mx) < Math.abs(x(pts[best].t) - mx)) best = i; });
+    show(best);
+  });
+  hit.addEventListener("pointerleave", hide);
+  svg.onkeydown = (ev) => {
+    if (ev.key === "ArrowLeft") { show(Math.max(0, cur - 1)); ev.preventDefault(); }
+    if (ev.key === "ArrowRight") { show(Math.min(pts.length - 1, cur + 1)); ev.preventDefault(); }
+  };
+  svg.onfocus = () => show(cur); svg.onblur = hide;
+}
+
+/* ---------- 4. Bảng lịch sử & lỗi ---------- */
+function veBang() {
+  const rows = [...DATA.ty_gia].reverse();
+  $("tab-hist").innerHTML = rows.length ? `<table>
+      <thead><tr><th>Ngày</th><th class="num">USD → VND</th><th>Nguồn cập nhật</th><th>Ghi lúc</th><th>Kiểu chạy</th><th class="num">Số lần chạy</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td>${ddmm(r.ngay)}</td><td class="num">${typeof r.ty_gia === "number" ? fmt2.format(r.ty_gia) : esc(r.ty_gia)}</td>
+        <td>${esc(r.nguon)}</td><td>${esc(String(r.ghi_luc).slice(11, 19))}</td><td>${r.kieu === "Tự động" ? "⏰" : "👆"} ${esc(r.kieu)}</td><td class="num">${r.so_lan === "" || r.so_lan == null ? "—" : esc(r.so_lan)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">Chưa có dữ liệu.</div>`;
+  const loi = DATA.loi;
+  $("err-count").textContent = loi.length; $("err-count").style.display = loi.length ? "" : "none";
+  $("tab-err").innerHTML = loi.length ? `<table>
+      <thead><tr><th style="width:170px">Thời gian</th><th>Nội dung lỗi</th></tr></thead>
+      <tbody>${loi.map((r) => `<tr><td>${esc(r.thoi_gian)}</td><td class="err">❌ ${esc(r.noi_dung)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">✅ Không có lỗi nào.</div>`;
+}
+
+/* ---------- 5. Hành động ---------- */
+async function bam(btn, fn) {
+  const all = document.querySelectorAll(".wrap button"); all.forEach((b) => (b.disabled = true));
+  const old = btn.innerHTML; btn.innerHTML = "⏳ Đang xử lý…";
+  try { await fn(); }
+  catch (e) { thongBao({ loai: "error", tieuDe: "Có lỗi xảy ra", noiDung: "Vui lòng thử lại sau ít phút. Nếu vẫn lỗi, hãy báo IT.", chiTiet: e.message }); }
+  finally { btn.innerHTML = old; all.forEach((b) => (b.disabled = false)); }
+}
+
+$("btn-sync").onclick = (e) => bam(e.currentTarget, async () => {
+  const kq = await api("/api/sync", { method: "POST" });
+  await Promise.all([taiDuLieu(), taiLive()]);
+  const chiTiet = kq.ty_gia ? [
+    ["1 USD", fmt2.format(kq.ty_gia) + " VND"],
+    ["Nguồn tỷ giá", kq.ten_nguon || "open.er-api.com"],
+    ["Nguồn cập nhật lúc", kq.nguon || "—"],
+    ["Nguồn có số mới khoảng", kq.lan_toi || "—"],
+  ] : null;
+  if (kq.ket_qua === "THANH_CONG") {
+    thongBao({ loai: "success", tieuDe: "Đã cập nhật tỷ giá", noiDung: "Đã thêm 1 dòng mới vào Google Sheet (tab TyGiaQuyDoi).", chiTiet });
+  } else if (kq.ket_qua === "KHONG_DOI") {
+    // Lần đồng bộ gần nhất trong ngày có cùng giá trị (dòng đã có trong Sheet)
+    const cungNgay = (DATA?.ty_gia || []).filter((r) => r.ngay === kq.ngay && Math.round(r.ty_gia * 100) === Math.round(kq.ty_gia * 100));
+    const ganNhat = cungNgay.length ? String(cungNgay[cungNgay.length - 1].ghi_luc).slice(11, 16) : "";
+    thongBao({ loai: "info", tieuDe: "Tỷ giá không thay đổi",
+      noiDung: `Giá trị không thay đổi so với lần đồng bộ gần nhất vào Google Sheet${ganNhat ? ` (lúc ${ganNhat} hôm nay)` : " trong ngày"}. Không thêm dòng mới.`,
+      chiTiet: [["1 USD", fmt2.format(kq.ty_gia) + " VND"], ["Số lần chạy của dòng này", String(kq.so_lan || "—")],
+                ["Nguồn có số mới khoảng", kq.lan_toi || "—"]] });
+  } else if (kq.ket_qua === "LOI") {
+    thongBao({ loai: "error", tieuDe: "Không lấy được tỷ giá",
+      noiDung: "Lỗi đã được ghi vào tab Lỗi.\nHãy thử lại sau khoảng 15 phút; nếu vẫn lỗi, báo IT.", chiTiet: kq.thong_bao });
+  } else {
+    thongBao({ loai: "info", tieuDe: "Thông báo", noiDung: kq.thong_bao });
+  }
+});
+
+async function doiTrangThai(trang_thai) {
+  const tt = await api("/api/trang-thai", { method: "POST", body: JSON.stringify({ trang_thai }) });
+  veTrangThai(tt);
+  thongBao(tt.trang_thai === "BAT"
+    ? { loai: "success", tieuDe: "Đã BẬT chạy tự động", noiDung: `Hệ thống sẽ tự lấy tỷ giá ${tt.lich || "mỗi ngày lúc 8:00"}.` }
+    : { loai: "warn", tieuDe: "Đã TẮT chạy tự động", noiDung: "Hệ thống sẽ không tự chạy cho đến khi bạn bật lại.\nNút Đồng bộ ngay vẫn dùng được." });
+}
+$("sw-auto").onclick = async (e) => {
+  const sw = e.currentTarget, batLen = sw.getAttribute("aria-checked") !== "true";
+  sw.disabled = true;
+  sw.setAttribute("aria-checked", batLen);          // gạt ngay cho mượt, lỗi thì trả lại
+  $("auto-state").textContent = "Đang lưu…";
+  try { await doiTrangThai(batLen ? "BAT" : "TAT"); }
+  catch (err) {
+    sw.setAttribute("aria-checked", !batLen);
+    $("auto-state").textContent = !batLen ? "Đang bật" : "Đang tắt";
+    thongBao({ loai: "error", tieuDe: "Chưa đổi được", noiDung: "Vui lòng thử lại sau ít phút. Nếu vẫn lỗi, hãy báo IT.", chiTiet: err.message });
+  } finally { sw.disabled = false; }
+};
+
+document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => {
+  DAYS = b.dataset.days === "custom" ? "custom" : +b.dataset.days;
+  $("chart-range").hidden = DAYS !== "custom";
+  if (DAYS === "custom") {
+    // Mặc định: 30 ngày gần nhất, không chọn quá hôm nay
+    const den = $("den-ngay"), tu = $("tu-ngay");
+    den.max = tu.max = DATA?.hom_nay || "";
+    if (!den.value) den.value = DATA?.hom_nay || "";
+    if (!tu.value && den.value) tu.value = new Date(Date.parse(den.value) - 29 * 864e5).toISOString().slice(0, 10);
+    tu.focus();
+  }
+  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  veBieuDo();
+}));
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  $("tab-hist").hidden = b.dataset.tab !== "hist"; $("tab-err").hidden = b.dataset.tab !== "err";
+}));
+["tu-ngay", "den-ngay"].forEach((id) => ($(id).onchange = () => DATA && veBieuDo()));
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => DATA && veBieuDo(), 150); });
+
+taiDuLieu(); taiLive();
+setInterval(taiDuLieu, 60 * 1000);       // dữ liệu Sheet: mỗi phút
+setInterval(taiLive, 10 * 60 * 1000);    // nguồn trực tiếp: mỗi 10 phút (nguồn chỉ đổi 1 lần/ngày)
+</script>
+</body>
+</html>

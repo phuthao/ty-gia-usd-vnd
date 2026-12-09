@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Key Service Account - KHONG commit
+*.json
+.env
