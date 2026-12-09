@@ -55,4 +55,4 @@ Chạy nhiều lần trong ngày thì Sheet **không có hai dòng trùng nhau**
 - Đánh đổi: cài đặt lâu hơn so với chỉ dùng Google Apps Script, vì cần thêm GitHub, Render và key Service Account (khoảng 30 phút, có hướng dẫn từng bước).
 
 ## Ghi chú sử dụng công cụ AI (yêu cầu 5)
-Dùng **Claude Code** (trong VS Code) xuyên suốt: AI viết bản nháp mã, test và tài liệu; tôi quyết định nghiệp vụ (cách hiểu yêu cầu 2, giữ/bỏ tính năng, chữ trên giao diện), đọc lại mã và chạy thử trên Google Sheet thật. Chi tiết từng bước, các lỗi AI mắc phải và cách phát hiện, lưu ý bảo mật: **[AI_USAGE.md](python-exam/docs/AI_USAGE.md)**.
+Dùng **Claude Code** (trong VS Code) xuyên suốt: AI viết bản nháp mã, test và tài liệu; tôi quyết định nghiệp vụ (cách hiểu yêu cầu 2, giữ/bỏ tính năng, chữ trên giao diện), đọc lại mã và chạy thử trên Google Sheet thật. Chi tiết từng bước: **[AI_USAGE.md](python-exam/docs/AI_USAGE.md)**.
