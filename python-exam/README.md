@@ -1,48 +1,6 @@
 # Tỷ giá USD → VND – Python + Web UI + GitHub Actions (Google Sheet làm database)
 
-```
- Nhân viên ──(trình duyệt)──▶ Web FastAPI (Render) ──┐
-   • xem tỷ giá trực tiếp, biểu đồ, lịch sử, lỗi      │  gspread + Service Account
-   • 🔄 Đồng bộ ngay  • công tắc Bật / Tắt           ├──▶ Google Sheet: tab TyGiaQuyDoi, tab Lỗi
-                                                      │                (+ trạng thái ẩn)
- GitHub Actions cron ──── python exchange_rate.py ────┘
-   (mỗi ngày lúc 08:00 giờ VN)
-```
-
-- **`exchange_rate.py` là lõi duy nhất.** Cron và nút *Đồng bộ ngay* trên web cùng gọi hàm `dong_bo()`, nên logic chống trùng và ghi lỗi chỉ viết một lần.
-- **Cron chạy ở GitHub Actions, độc lập với web.** Web ngủ hay sập thì dữ liệu hằng ngày vẫn được ghi.
-- Luồng xử lý từng bước: xem mục [Luồng chạy](#luồng-chạy-của-exchange_ratepy).
-
-### Cấu trúc thư mục
-```
-PhuThao-CobiPet-Exam/
-├── .github/workflows/
-│   ├── exchange-rate.yml       lịch chạy tự động (GitHub Actions) – mỗi ngày 08:00 VN
-│   └── test.yml                tự chạy bộ test mỗi lần push
-├── render.yaml                 cấu hình đưa web lên Render
-└── python-exam/
-    ├── README.md               hướng dẫn cài đặt (cho IT) – file này
-    ├── docs/                   tài liệu bàn giao
-    │   ├── USER_GUIDE.md       hướng dẫn sử dụng 1 trang (cho nhân viên), web hiển thị qua nút "📖 Hướng dẫn"
-    │   └── AI_USAGE.md         ghi chú sử dụng công cụ AI (Claude Code)
-    ├── exchange_rate.py        lõi: gọi API, chống trùng, ghi tab TyGiaQuyDoi / Lỗi, đọc/ghi Bật/Tắt
-    ├── web/
-    │   ├── app.py              máy chủ web FastAPI: /api/data, /api/sync, /api/trang-thai, mật khẩu
-    │   └── static/index.html   giao diện một trang (HTML/JS thuần, không cần build)
-    ├── google-sheet/
-    │   └── Menu.gs             (tuỳ chọn) menu Bật/Tắt ngay trong Google Sheet
-    ├── tests/                  bộ test tự động (Sheet giả + API giả)
-    ├── scripts/
-    │   ├── run_web.ps1         chạy web trên máy
-    │   ├── run_scheduler.ps1   chạy tự động theo lịch trên máy (thay cho cron)
-    │   ├── run_tests.ps1       chạy bộ test
-    │   └── _setup.ps1          phần chuẩn bị dùng chung (nạp .env, tạo .venv)
-    ├── requirements.txt        thư viện để chạy
-    ├── requirements-dev.txt    thư viện để chạy test
-    ├── pytest.ini
-    └── .env.example            mẫu cấu hình khi chạy trên máy
-```
-`.github/` và `render.yaml` phải nằm ở **gốc repo** vì GitHub và Render chỉ tìm ở đó.
+Sơ đồ hoạt động, cây thư mục và "muốn sửa gì thì mở file nào": xem **[docs/SOURCE_STRUCTURE.md](docs/SOURCE_STRUCTURE.md)**.
 
 ## Đáp ứng yêu cầu
 | # | Cách làm |
@@ -193,7 +151,7 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
    - `APP_PASSWORD`: mật khẩu để nhân viên đăng nhập. **Bắt buộc**: thiếu biến này thì web không khởi động.
 4. Bấm **Apply** và đợi 3–5 phút. Render trả về link dạng `https://ty-gia-usd-vnd.onrender.com`.
 5. Mở link, đăng nhập, bấm **Đồng bộ ngay** để kiểm tra.
-6. Gửi cho nhân viên: link, mật khẩu và file `docs/USER_GUIDE.md`.
+6. Gửi cho nhân viên: link, mật khẩu và file `docs/USER_GUIDE.pdf`.
 
 Về sau, mỗi lần push code lên GitHub thì Render tự cập nhật.
 

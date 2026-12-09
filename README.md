@@ -25,8 +25,9 @@ Giải pháp: **Python + Web**. Lịch chạy tự động do GitHub Actions đ�
 | | File |
 |---|---|
 | Source | [python-exam/](python-exam/) |
-| Hướng dẫn sử dụng 1 trang cho nhân viên (yêu cầu 4); cũng mở được bằng nút **📖 Hướng dẫn** trên web | [USER_GUIDE.md](python-exam/docs/USER_GUIDE.md) |
+| Hướng dẫn sử dụng 1 trang cho nhân viên (yêu cầu 4); cũng mở được bằng nút **📖 Hướng dẫn** trên web | [USER_GUIDE.md](python-exam/docs/USER_GUIDE.md) · [PDF](python-exam/docs/USER_GUIDE.pdf) |
 | Ghi chú sử dụng AI (yêu cầu 5) | [AI_USAGE.md](python-exam/docs/AI_USAGE.md) |
+| Cấu trúc source | [SOURCE_STRUCTURE.md](python-exam/docs/SOURCE_STRUCTURE.md) |
 | Hướng dẫn cài đặt, chạy trên máy, deploy (cho IT) | [README.md](python-exam/README.md) |
 
 Google Sheet (database) có 2 tab: **TyGiaQuyDoi** (Ngày · USD→VND · Nguồn cập nhật · Ghi lúc · Kiểu chạy · Số lần chạy) và **Lỗi** (Thời gian · Nội dung lỗi).
