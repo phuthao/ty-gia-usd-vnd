@@ -41,7 +41,7 @@ PhuThao-CobiPet-Exam/
     │   └── chart_filter.test.js    kiểm tra lọc ngày của biểu đồ
     ├── scripts/                lệnh chạy trên Windows
     │   ├── run_web.ps1         chạy web trên máy
-    │   ├── run_scheduler.ps1   tự chạy mỗi 5 phút trên máy (thay cho cron)
+    │   ├── run_scheduler.ps1   chạy lịch riêng không cần web (web đã tự chạy lịch theo CRON_PHUT)
     │   ├── run_tests.ps1       chạy bộ test
     │   └── _setup.ps1          phần chuẩn bị dùng chung (nạp .env, tạo .venv)
     ├── requirements.txt        thư viện để chạy

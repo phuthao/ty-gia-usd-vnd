@@ -103,3 +103,19 @@ def test_huong_dan_tra_dung_file_user_guide(client):
     assert r.text == (web_app.HUONG_DAN).read_text(encoding="utf-8")
     for muc in ("Bật / Tắt", "Xem kết quả", "Khi có lỗi"):       # đủ 3 nội dung đề bài yêu cầu
         assert muc in r.text
+
+
+def test_lich_local_chay_kieu_tu_dong_va_ton_trong_cong_tac(client, ss):
+    """CRON_PHUT (chạy local): mỗi lần lịch chạy ghi "Tự động"; đang TẮT thì bỏ qua."""
+    assert web_app.chay_lich_1_lan()["ket_qua"] == "THANH_CONG"
+    assert web_app.chay_lich_1_lan()["ket_qua"] == "KHONG_DOI"
+    assert ss.data()[0][4:] == ["Tự động", 2, 0]
+    exchange_rate.ghi_trang_thai(ss, "TAT")
+    assert web_app.chay_lich_1_lan()["ket_qua"] == "BO_QUA"
+    assert ss.data()[0][5] == 2
+
+
+def test_cron_phut_doc_tu_bien_moi_truong(monkeypatch):
+    for gia_tri, mong_doi in (("5", 5), ("0", 0), ("", 0), ("abc", 0), ("-3", 0)):
+        monkeypatch.setenv("CRON_PHUT", gia_tri)
+        assert exchange_rate._so_phut("CRON_PHUT") == mong_doi

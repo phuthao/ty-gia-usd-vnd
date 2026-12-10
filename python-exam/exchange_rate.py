@@ -41,7 +41,17 @@ META_KEY = "tygia_trang_thai"
 # Cùng giá trị trong ngày thì không thêm dòng, chỉ tăng "Số lần tự động"/"Số lần thủ công" (yêu cầu 2).
 PHUT_CHAY = 5          # --every mặc định (chạy ở máy)
 GIO_CHAY = "08:00"     # --daily mặc định (chạy ở máy, nếu muốn 1 lần/ngày)
-LICH_CHAY = os.getenv("LICH_CHAY", "mỗi 5 phút")   # chữ hiện trên web, cạnh công tắc
+
+def _so_phut(ten: str) -> int:
+    try:
+        return max(0, int(os.getenv(ten, "0").strip() or 0))
+    except ValueError:
+        return 0
+
+
+# Chạy local: web (run_web.ps1) tự chạy lịch mỗi CRON_PHUT phút. 0 / không đặt = tắt (Render, GitHub).
+CRON_PHUT = _so_phut("CRON_PHUT")
+LICH_CHAY = os.getenv("LICH_CHAY") or (f"mỗi {CRON_PHUT} phút" if CRON_PHUT else "mỗi 5 phút")   # chữ hiện trên web, cạnh công tắc
 
 
 def now_vn() -> datetime:

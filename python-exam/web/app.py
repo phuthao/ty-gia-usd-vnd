@@ -8,12 +8,14 @@ Web UI cho công cụ tỷ giá – Google Sheet làm database.
   GET  /healthz          kiểm tra sống (Render dùng)
 
 Biến môi trường: GOOGLE_CREDENTIALS hoặc GOOGLE_CREDENTIALS_FILE, SHEET_ID
+                 CRON_PHUT (chạy local): >0 thì web tự chạy lịch "Tự động" mỗi N phút ngay khi khởi động
 
 Chạy local:  cd python-exam && uvicorn web.app:app --reload --port 8000
 """
 import os
 import sys
 import threading
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
@@ -28,11 +30,42 @@ import exchange_rate  # noqa: E402
 STATIC = Path(__file__).resolve().parent / "static"
 HUONG_DAN = Path(__file__).resolve().parent.parent / "docs" / "USER_GUIDE.md"   # nút "Hướng dẫn" hiển thị đúng file này
 
-app = FastAPI(title="Tỷ giá USD → VND", docs_url=None, redoc_url=None)
-
 _ss = None
 _ss_lock = threading.Lock()
-_sync_lock = threading.Lock()  # không cho 2 lần bấm "Đồng bộ" chạy chồng nhau
+_sync_lock = threading.Lock()  # không cho 2 lần đồng bộ (bấm tay / lịch) chạy chồng nhau
+_dung_lich = threading.Event()
+
+
+def chay_lich_1_lan() -> dict:
+    """1 lần chạy theo lịch local: giống cron GitHub (Tự động, tôn trọng công tắc Bật/Tắt)."""
+    with _sync_lock:
+        return exchange_rate.dong_bo(sheet(), force=False)
+
+
+def _vong_lap_lich(phut: int) -> None:
+    while not _dung_lich.is_set():
+        try:
+            kq = chay_lich_1_lan()
+            print(f"[{exchange_rate.now_vn():%d/%m %H:%M:%S}] Lịch {phut} phút: "
+                  f"{kq['ket_qua']} – {kq.get('thong_bao', '')}", flush=True)
+        except Exception as e:
+            print(f"[{exchange_rate.now_vn():%d/%m %H:%M:%S}] Lịch {phut} phút lỗi: {e}", flush=True)
+        _dung_lich.wait(phut * 60)
+
+
+@asynccontextmanager
+async def _vong_doi(app):
+    """Khởi động web: nếu có CRON_PHUT thì bật luôn lịch chạy nền; tắt web là lịch dừng theo."""
+    phut = exchange_rate.CRON_PHUT
+    if phut:
+        _dung_lich.clear()
+        threading.Thread(target=_vong_lap_lich, args=(phut,), daemon=True, name="lich-ty-gia").start()
+        print(f"Đã bật lịch tự động: mỗi {phut} phút (CRON_PHUT={phut}).", flush=True)
+    yield
+    _dung_lich.set()
+
+
+app = FastAPI(title="Tỷ giá USD → VND", docs_url=None, redoc_url=None, lifespan=_vong_doi)
 
 
 # ---------------------------------------------------------------- tiện ích

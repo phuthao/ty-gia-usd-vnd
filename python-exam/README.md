@@ -81,7 +81,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
    |---|---|
    | `GOOGLE_CREDENTIALS_FILE=` | Đường dẫn tới file key, tính từ thư mục `python-exam`. Vd `../ten-file-key.json` |
    | `SHEET_ID=` | ID của Sheet (Bước 2) |
-   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định `mỗi 5 phút` |
+   | `CRON_PHUT=` | Lịch tự động khi chạy web ở máy: `5` = mỗi 5 phút. `0` = tắt. **Không** đặt trên Render |
+   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định theo `CRON_PHUT`, vd `mỗi 5 phút` |
 
 `.env` và file key đã được `.gitignore` chặn, nên **không bị đưa lên GitHub**.
 
@@ -92,10 +93,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
 - Lần đầu mất 1–2 phút: script tự tạo môi trường `.venv` và cài thư viện. Những lần sau chạy ngay.
 - Thấy dòng `Mở trình duyệt: http://localhost:8000` thì mở http://localhost:8000.
 - Kiểm tra: bấm **🔄 Đồng bộ ngay** rồi mở Sheet. Có dòng mới (hoặc web báo *"Tỷ giá không thay đổi"*) là đúng.
-- Dừng: quay lại cửa sổ PowerShell, bấm **Ctrl+C**.
+- **Lịch tự động bật luôn cùng web** theo `CRON_PHUT` trong `.env`: cửa sổ in *"Đã bật lịch tự động: mỗi 5 phút"*, chạy ngay 1 lần rồi cứ 5 phút chạy lại (ghi kiểu *Tự động*, tôn trọng công tắc Bật/Tắt). Muốn đổi thì sửa `CRON_PHUT` rồi chạy lại `run_web.ps1`.
+- Dừng: quay lại cửa sổ PowerShell, bấm **Ctrl+C** (web và lịch cùng dừng).
 
-#### 3.6. Chạy tự động theo lịch trên máy (thay cho cron)
-Trên máy **không có cron của GitHub**. Mở **thêm một cửa sổ PowerShell** (cửa sổ web vẫn để chạy) và gõ:
+#### 3.6. Chạy lịch riêng, không cần web (tuỳ chọn)
+Chỉ dùng khi **không** mở web mà vẫn muốn tự ghi Sheet (đang chạy web với `CRON_PHUT` thì **không** chạy thêm cái này, kẻo đếm trùng). Mở PowerShell và gõ:
 ```powershell
 .\scripts\run_scheduler.ps1            # mỗi 5 phút, giống GitHub
 .\scripts\run_scheduler.ps1 10         # mỗi 10 phút
@@ -112,7 +114,7 @@ Trên máy **không có cron của GitHub**. Mở **thêm một cửa sổ Power
 ```powershell
 .\scripts\run_tests.ps1
 ```
-Thấy `49 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `47 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
+Thấy `51 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `49 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
 
 #### 3.8. Thử gọi API (tuỳ chọn)
 ```powershell
