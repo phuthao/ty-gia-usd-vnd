@@ -29,13 +29,14 @@ class FakeWorksheet:
     def update(self, values, range_name, value_input_option=None):
         m = re.match(r"([A-Z])(\d+)", range_name)
         col, row = ord(m.group(1)) - 65, int(m.group(2))
-        while len(self.rows) < row:
-            self.rows.append([])
-        r = self.rows[row - 1]
-        for j, v in enumerate(values[0]):
-            while len(r) <= col + j:
-                r.append("")
-            r[col + j] = v
+        for i, dong in enumerate(values):          # ghi được nhiều dòng (vd "F2:G9")
+            while len(self.rows) < row + i:
+                self.rows.append([])
+            r = self.rows[row + i - 1]
+            for j, v in enumerate(dong):
+                while len(r) <= col + j:
+                    r.append("")
+                r[col + j] = v
 
     def get_values(self, range_name=None, value_render_option=None):
         return [list(r) for r in self.rows[1:]]

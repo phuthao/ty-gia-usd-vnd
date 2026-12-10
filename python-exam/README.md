@@ -6,7 +6,7 @@ Sơ đồ hoạt động, cây thư mục và "muốn sửa gì thì mở file n
 | # | Cách làm |
 |---|---|
 | 1 | GitHub Actions `cron: "*/5 * * * *"` (mỗi 5 phút), chạy kể cả khi không ai mở web. Chạy ở máy: `run_scheduler.ps1` cũng chạy mỗi 5 phút. |
-| 2 | Trong 1 ngày, so với **dòng gần nhất**: giá trị giống → **không thêm dòng**, chỉ tăng cột **"Số lần chạy"**; giá trị khác → **thêm dòng mới**, không đè dòng cũ. Áp dụng như nhau cho cron và thủ công. Chi tiết và ví dụ: [README gốc](../README.md#cách-hiểu-yêu-cầu-2); 9 case được kiểm thử trong `tests/test_exchange_rate.py` (`test_case1…9`). Chống bấm chồng: khoá trong web (trả 409) và `concurrency` trong workflow. |
+| 2 | Trong 1 ngày, so với **dòng gần nhất**: giá trị giống → **không thêm dòng**, chỉ tăng cột **"Số lần tự động"** hoặc **"Số lần thủ công"** (tuỳ lần chạy); giá trị khác → **thêm dòng mới**, không đè dòng cũ. Áp dụng như nhau cho cron và thủ công. Chi tiết và ví dụ: [README gốc](../README.md#cách-hiểu-yêu-cầu-2); 9 case được kiểm thử trong `tests/test_exchange_rate.py` (`test_case1…9`). Chống bấm chồng: khoá trong web (trả 409) và `concurrency` trong workflow. |
 | 3 | Thử lại 3 lần (chờ 2s, 4s). Vẫn lỗi → ghi **thời gian + nội dung lỗi** vào tab **Lỗi**, web hiện ở thẻ *Lỗi gần đây*. Cron lỗi thì workflow báo đỏ và GitHub gửi email. |
 | 4 | `docs/USER_GUIDE.md` (1 trang: bật/tắt, xem kết quả, khi có lỗi). Nhân viên mở ngay trên web bằng nút **📖 Hướng dẫn**, không cần GitHub. |
 | 5 | `docs/AI_USAGE.md`. |
@@ -112,7 +112,7 @@ Trên máy **không có cron của GitHub**. Mở **thêm một cửa sổ Power
 ```powershell
 .\scripts\run_tests.ps1
 ```
-Thấy `48 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `46 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
+Thấy `49 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `47 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
 
 #### 3.8. Thử gọi API (tuỳ chọn)
 ```powershell
@@ -155,7 +155,7 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
 Về sau, mỗi lần push code lên GitHub thì Render tự cập nhật.
 
 ### Bước 6 – Đổi lịch chạy (chỉ khi cần)
-Mặc định hệ thống chạy **mỗi 5 phút**. Nguồn chỉ có số mới khoảng 1 lần/ngày (theo [tài liệu nhà cung cấp](https://www.exchangerate-api.com/docs/free)), nên phần lớn các lần chạy chỉ tăng *Số lần chạy*, không thêm dòng.
+Mặc định hệ thống chạy **mỗi 5 phút**. Nguồn chỉ có số mới khoảng 1 lần/ngày (theo [tài liệu nhà cung cấp](https://www.exchangerate-api.com/docs/free)), nên phần lớn các lần chạy chỉ tăng *Số lần tự động*, không thêm dòng.
 
 Muốn đổi, ví dụ sang mỗi ngày lúc 09:30:
 1. Mở `.github/workflows/exchange-rate.yml`, sửa dòng `- cron: "*/5 * * * *"` thành `- cron: "30 2 * * *"`. GitHub tính theo giờ UTC = giờ VN trừ 7.
@@ -176,7 +176,7 @@ cd python-exam
 
 | File | Kiểm tra gì |
 |---|---|
-| `tests/test_exchange_rate.py` | <ul><li>Ghi dòng mới; chạy 2 lần không trùng</li><li>9 case quy tắc trong ngày (`test_case1…9`): chạy nhiều lần cùng giá trị chỉ 1 dòng và "Số lần chạy" tăng đúng; giá trị đổi thì thêm dòng, không đè; cron và thủ công xen kẽ; sang ngày mới; dòng cũ chưa có cột đếm; tab cũ 5 cột tự nâng cấp</li><li>Số trong Sheet bị sửa tay → thêm dòng riêng; sang ngày mới → thêm dòng</li><li>Mọi kiểu lỗi API (HTTP 500, JSON hỏng, `result=error`, thiếu VND, mất mạng) đều được ghi vào tab Lỗi; thử lại 3 lần</li><li>Công tắc: Tắt, Tạm dừng, Tạm dừng hết hạn, chạy thủ công (FORCE)</li><li>Chữ lịch chạy hiện trên web</li></ul> |
+| `tests/test_exchange_rate.py` | <ul><li>Ghi dòng mới; chạy 2 lần không trùng</li><li>9 case quy tắc trong ngày (`test_case1…9`): chạy nhiều lần cùng giá trị chỉ 1 dòng và "Số lần tự động" / "Số lần thủ công" tăng đúng cột; giá trị đổi thì thêm dòng, không đè; cron và thủ công xen kẽ; sang ngày mới; dòng cũ chưa có cột đếm; tab cũ 5 cột tự nâng cấp; cột "Số lần chạy" chung của bản trước tự tách thành 2 cột</li><li>Số trong Sheet bị sửa tay → thêm dòng riêng; sang ngày mới → thêm dòng</li><li>Mọi kiểu lỗi API (HTTP 500, JSON hỏng, `result=error`, thiếu VND, mất mạng) đều được ghi vào tab Lỗi; thử lại 3 lần</li><li>Công tắc: Tắt, Tạm dừng, Tạm dừng hết hạn, chạy thủ công (FORCE)</li><li>Chữ lịch chạy hiện trên web</li></ul> |
 | `tests/test_web.py` | <ul><li>`/healthz`, `/api/huong-dan` (trả đúng USER_GUIDE.md), `/api/data` (ngày gõ tay kiểu `dd/mm/yyyy` hay số serial vẫn đọc đúng; dòng rác bị bỏ; sắp theo thời gian)</li><li>`/api/sync`: thành công, không đổi, lỗi, bấm chồng → 409</li><li>`/api/trang-thai`: hợp lệ; dữ liệu sai → 400, 422</li></ul> |
 | `tests/test_chart_filter.py` + `tests/chart_filter.test.js` | <ul><li>Lọc ngày của biểu đồ (chạy bằng Node, lấy hàm thật trong `index.html`): 7/30/90 ngày đúng mốc đầu–cuối; mỗi ngày lấy dòng ghi muộn nhất; khoảng tuỳ chọn tính cả 2 đầu, đảo ngược vẫn đúng, bỏ trống 1 đầu; "Trong ngày" chỉ lấy hôm nay, sắp theo giờ, bỏ giờ hỏng; không lệch theo múi giờ máy</li></ul> |
 
@@ -208,7 +208,7 @@ Khi chạy trên máy: công tắc nằm trong **cùng Sheet**, nên bấm nút 
    - TẮT, hoặc đang TẠM DỪNG chưa hết hạn → bỏ qua.
    - Chạy thủ công (`FORCE` / nút web) → luôn chạy.
 3. **Gọi API**, kiểm tra: HTTP 200, đúng JSON, `result = success`, `rates.VND > 0`. Lỗi thì thử lại 3 lần.
-4. **Ghi Sheet**: giá trị giống dòng gần nhất trong ngày → không thêm dòng, "Số lần chạy" +1; giá trị khác (hoặc dòng đầu ngày) → thêm dòng mới với "Số lần chạy" = 1. Không bao giờ sửa tỷ giá, giờ ghi, kiểu chạy của dòng cũ. Tab cũ thiếu cột thì `lay_tab()` tự thêm cột và tiêu đề.
+4. **Ghi Sheet**: giá trị giống dòng gần nhất trong ngày → không thêm dòng, "Số lần tự động" hoặc "Số lần thủ công" +1; giá trị khác (hoặc dòng đầu ngày) → thêm dòng mới, đếm 1 theo kiểu chạy. Không bao giờ sửa tỷ giá, giờ ghi, kiểu chạy của dòng cũ. Tab cũ thiếu cột thì `lay_tab()` tự thêm cột và tiêu đề; cột "Số lần chạy" chung của bản trước được tách sang 2 cột theo "Kiểu chạy".
 5. **Lỗi ở bước 3–4** → ghi tab **Lỗi**, trả `LOI`.
 
 ## Khó khăn khi dùng GitHub Actions + Render (và cách xử lý)

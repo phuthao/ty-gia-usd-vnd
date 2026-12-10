@@ -32,8 +32,9 @@ def test_sync_lan_2_khong_trung_tang_so_lan_chay(client, ss):
     assert client.post("/api/sync").json()["ket_qua"] == "THANH_CONG"
     kq = client.post("/api/sync").json()
     assert kq["ket_qua"] == "KHONG_DOI" and kq["so_lan"] == 2
-    assert len(ss.data()) == 1 and ss.data()[0][4:] == ["Thủ công", 2]
-    assert client.get("/api/data").json()["ty_gia"][0]["so_lan"] == 2
+    assert len(ss.data()) == 1 and ss.data()[0][4:] == ["Thủ công", 0, 2]
+    r = client.get("/api/data").json()["ty_gia"][0]
+    assert (r["so_lan"], r["so_lan_tu_dong"], r["so_lan_thu_cong"]) == (2, 0, 2)
 
 
 def test_sync_api_loi_ghi_tab_loi(client, ss, api):

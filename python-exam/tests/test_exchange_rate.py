@@ -21,11 +21,11 @@ def iso(d: datetime) -> str:
 def test_cron_chay_lan_dau_them_dong_tu_dong(ss, api):
     assert exchange_rate.chay_mot_lan(dry_run=False) == 0
     assert len(ss.data()) == 1
-    ngay, ty_gia, nguon, ghi_luc, kieu, lan = ss.data()[0]
+    ngay, ty_gia, nguon, ghi_luc, kieu, lan_td, lan_tc = ss.data()[0]
     assert ngay == exchange_rate.now_vn().strftime("%Y-%m-%d")
     assert ty_gia == 26005.75
     assert nguon == "09/12/2026 07:02"          # UTC → giờ VN
-    assert kieu == "Tự động" and lan == 1
+    assert kieu == "Tự động" and (lan_td, lan_tc) == (1, 0)
 
 
 def test_tao_dung_2_tab_va_tieu_de(ss, api):
@@ -37,11 +37,12 @@ def test_tao_dung_2_tab_va_tieu_de(ss, api):
 # ============ Yêu cầu 2: chạy 2 lần trong ngày không trùng dòng ============
 
 def test_chay_2_lan_trong_ngay_khong_trung_dong(ss, api):
-    """Chạy lần 2 cùng giá trị: KHÔNG thêm dòng, chỉ tăng "Số lần chạy" lên 2."""
+    """Chạy lần 2 cùng giá trị: KHÔNG thêm dòng, chỉ tăng số đếm (1 tự động + 1 thủ công)."""
     exchange_rate.dong_bo(ss)
     kq = exchange_rate.dong_bo(ss, force=True)
     assert kq["ket_qua"] == "KHONG_DOI" and kq["so_lan"] == 2
-    assert len(ss.data()) == 1 and ss.data()[0][5] == 2
+    assert (kq["so_lan_tu_dong"], kq["so_lan_thu_cong"]) == (1, 1)
+    assert len(ss.data()) == 1 and ss.data()[0][5:] == [1, 1]
 
 
 def test_nguon_co_so_moi_trong_ngay_them_dong_rieng(ss, api):
@@ -183,7 +184,8 @@ def test_khong_doi_bao_ro_ten_nguon_va_lan_cap_nhat_toi(ss, api):
 
 
 # ============ Quy tắc ghi trong 1 ngày (như nhau cho Tự động và Thủ công) ============
-# Giá trị KHÁC dòng gần nhất → thêm dòng (Số lần chạy = 1). GIỐNG → không thêm, Số lần chạy +1.
+# Giá trị KHÁC dòng gần nhất → thêm dòng (đếm 1 theo kiểu chạy). GIỐNG → không thêm,
+# tăng "Số lần tự động" hoặc "Số lần thủ công" tuỳ lần này chạy kiểu gì.
 # Không bao giờ sửa tỷ giá / giờ ghi / kiểu chạy của dòng cũ.
 
 def dat_gio(monkeypatch, ngay_gio: str):
@@ -193,15 +195,15 @@ def dat_gio(monkeypatch, ngay_gio: str):
 
 
 def bang(ss):
-    """Rút gọn tab dữ liệu thành [(ngày, tỷ giá, kiểu chạy, số lần chạy)]."""
-    return [(r[0], r[1], r[4], r[5]) for r in ss.data()]
+    """Rút gọn tab dữ liệu thành [(ngày, tỷ giá, kiểu chạy, số lần tự động, số lần thủ công)]."""
+    return [(r[0], r[1], r[4], r[5], r[6]) for r in ss.data()]
 
 
 def test_case1_cron_chay_nhieu_lan_cung_gia_tri_1_dong_dem_so_lan(ss, api, monkeypatch):
     for gio in ("08:00", "08:05", "08:10", "12:00"):
         dat_gio(monkeypatch, f"2026-12-09 {gio}")
         exchange_rate.dong_bo(ss)
-    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 4)]
+    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 4, 0)]
     assert ss.data()[0][3].endswith("08:00:00")                  # giờ ghi giữ nguyên lần đầu
 
 
@@ -212,8 +214,8 @@ def test_case2_cron_gia_tri_doi_them_dong_moi_khong_de(ss, api, monkeypatch):
     dat_gio(monkeypatch, "2026-12-09 07:05")
     api.vnd = 26100.00                                           # 7h nguồn ra số mới
     assert exchange_rate.dong_bo(ss)["ket_qua"] == "THANH_CONG"
-    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 2),  # dòng cũ giữ nguyên
-                        ("2026-12-09", 26100.00, "Tự động", 1)]
+    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 2, 0),  # dòng cũ giữ nguyên
+                        ("2026-12-09", 26100.00, "Tự động", 1, 0)]
 
 
 def test_case3_cron_roi_thu_cong_cung_gia_tri_khong_them_tang_dem(ss, api, monkeypatch):
@@ -222,7 +224,7 @@ def test_case3_cron_roi_thu_cong_cung_gia_tri_khong_them_tang_dem(ss, api, monke
     dat_gio(monkeypatch, "2026-12-09 10:00")
     kq = exchange_rate.dong_bo(ss, force=True)
     assert kq["ket_qua"] == "KHONG_DOI" and kq["so_lan"] == 2
-    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 2)]  # kiểu chạy giữ nguyên
+    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 1, 1)]  # kiểu chạy giữ nguyên, đếm tách riêng
 
 
 def test_case4_cron_roi_thu_cong_gia_tri_doi_them_dong(ss, api, monkeypatch):
@@ -230,15 +232,15 @@ def test_case4_cron_roi_thu_cong_gia_tri_doi_them_dong(ss, api, monkeypatch):
     exchange_rate.dong_bo(ss)
     api.vnd = 26100.00
     assert exchange_rate.dong_bo(ss, force=True)["ket_qua"] == "THANH_CONG"
-    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 1),
-                        ("2026-12-09", 26100.00, "Thủ công", 1)]
+    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 1, 0),
+                        ("2026-12-09", 26100.00, "Thủ công", 0, 1)]
 
 
 def test_case5_thu_cong_bam_3_lan_cung_gia_tri_1_dong_dem_3(ss, api, monkeypatch):
     dat_gio(monkeypatch, "2026-12-09 09:00")
     for _ in range(3):
         exchange_rate.dong_bo(ss, force=True)
-    assert bang(ss) == [("2026-12-09", 26005.75, "Thủ công", 3)]
+    assert bang(ss) == [("2026-12-09", 26005.75, "Thủ công", 0, 3)]
 
 
 def test_case6_sau_thu_cong_cron_cung_gia_tri_tang_dem_dong_thu_cong(ss, api, monkeypatch):
@@ -248,8 +250,8 @@ def test_case6_sau_thu_cong_cron_cung_gia_tri_tang_dem_dong_thu_cong(ss, api, mo
     exchange_rate.dong_bo(ss, force=True)                        # dòng Thủ công 26.100
     dat_gio(monkeypatch, "2026-12-09 08:05")
     assert exchange_rate.dong_bo(ss)["ket_qua"] == "KHONG_DOI"
-    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 1),
-                        ("2026-12-09", 26100.00, "Thủ công", 2)]
+    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 1, 0),
+                        ("2026-12-09", 26100.00, "Thủ công", 1, 1)]   # 1 thủ công + 1 tự động
 
 
 def test_case7_xen_ke_khong_dong_nao_bi_de(ss, api, monkeypatch):
@@ -259,9 +261,9 @@ def test_case7_xen_ke_khong_dong_nao_bi_de(ss, api, monkeypatch):
     exchange_rate.dong_bo(ss, force=True)                        # Thủ công 26.100
     api.vnd = 26005.75
     exchange_rate.dong_bo(ss)                                    # quay lại số cũ: khác dòng gần nhất → thêm
-    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 1),
-                        ("2026-12-09", 26100.00, "Thủ công", 1),
-                        ("2026-12-09", 26005.75, "Tự động", 1)]
+    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 1, 0),
+                        ("2026-12-09", 26100.00, "Thủ công", 0, 1),
+                        ("2026-12-09", 26005.75, "Tự động", 1, 0)]
 
 
 def test_case8_sang_ngay_moi_them_dong_moi(ss, api, monkeypatch):
@@ -270,16 +272,17 @@ def test_case8_sang_ngay_moi_them_dong_moi(ss, api, monkeypatch):
     exchange_rate.dong_bo(ss)
     dat_gio(monkeypatch, "2026-12-10 08:00")
     exchange_rate.dong_bo(ss)                                    # cùng giá trị nhưng khác ngày
-    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 2),
-                        ("2026-12-10", 26005.75, "Tự động", 1)]
+    assert bang(ss) == [("2026-12-09", 26005.75, "Tự động", 2, 0),
+                        ("2026-12-10", 26005.75, "Tự động", 1, 0)]
 
 
 def test_case9_dong_cu_chua_co_cot_dem_coi_nhu_1(ss, api, monkeypatch):
-    """Dòng ghi từ bản cũ chưa có "Số lần chạy": lần chạy trùng tiếp theo ghi 2."""
+    """Dòng ghi từ bản cũ chưa có số đếm: coi như 1 lần theo Kiểu chạy, lần trùng tiếp theo cộng thêm."""
     dat_gio(monkeypatch, "2026-12-09 08:00")
     exchange_rate.dong_bo(ss)
-    ss.data()[0][5] = ""
-    assert exchange_rate.dong_bo(ss)["so_lan"] == 2
+    ss.data()[0][5:] = ["", ""]
+    kq = exchange_rate.dong_bo(ss, force=True)
+    assert (kq["so_lan_tu_dong"], kq["so_lan_thu_cong"]) == (1, 1)
 
 
 def test_khong_doi_bao_ro_ten_nguon_va_lan_cap_nhat_toi(ss, api):
@@ -297,9 +300,23 @@ def test_tab_cu_5_cot_tu_nang_cap_them_cot_lan_chay(ss, api):
     ws = ss.add_worksheet(title=exchange_rate.SHEET_DATA, rows=1000, cols=5)
     ws.rows = [exchange_rate.HEADERS_DATA[:5], ["2026-12-01", 26000.0, "01/12/2026 07:02", "2026-12-01 08:00:00", "Tự động"]]
     exchange_rate.dong_bo(ss, force=True)
-    assert ws.col_count == 6
+    assert ws.col_count == 7
     assert ws.rows[0] == exchange_rate.HEADERS_DATA
-    assert ws.rows[-1][5] == 1                                   # dòng mới → Số lần chạy = 1
+    assert ws.rows[-1][5:] == [0, 1]                             # dòng mới thủ công → (0 tự động, 1 thủ công)
+
+
+def test_tab_cu_cot_so_lan_chay_chung_tu_tach_thanh_2_cot(ss, api):
+    """Sheet bản trước (cột F "Số lần chạy" đếm chung) → tách sang F tự động / G thủ công theo Kiểu chạy."""
+    ws = ss.add_worksheet(title=exchange_rate.SHEET_DATA, rows=1000, cols=6)
+    ws.rows = [exchange_rate.HEADERS_DATA[:5] + ["Số lần chạy"],
+               ["2026-12-01", 26000.0, "x", "2026-12-01 08:00:00", "Tự động", 4],
+               ["2026-12-02", 26010.0, "x", "2026-12-02 10:00:00", "Thủ công", 3],
+               ["2026-12-03", 26020.0, "x", "2026-12-03 08:00:00", "Tự động", ""]]
+    exchange_rate.lay_tab(ss, exchange_rate.SHEET_DATA, exchange_rate.HEADERS_DATA)
+    assert ws.rows[0] == exchange_rate.HEADERS_DATA
+    assert [r[5:] for r in ws.rows[1:]] == [[4, 0], [0, 3], [1, 0]]
+    exchange_rate.lay_tab(ss, exchange_rate.SHEET_DATA, exchange_rate.HEADERS_DATA)   # chạy lại: không tách lần 2
+    assert [r[5:] for r in ws.rows[1:]] == [[4, 0], [0, 3], [1, 0]]
 
 
 def test_lich_mac_dinh_moi_ngay_8h_va_lan_chay_toi():

@@ -17,7 +17,7 @@
 > | 📄 **Theo tài liệu nhà cung cấp** | Gói Open Access làm mới tỷ giá **mỗi ngày một lần**, và nhà cung cấp khuyên không gọi API quá dày. Xem: https://www.exchangerate-api.com/docs/free |
 > | 🕖 **Giờ cập nhật** | **Không cố định.** Mỗi lần gọi, API tự trả về `time_last_update_utc` (lần cập nhật gần nhất) và `time_next_update_utc` (lần cập nhật dự kiến tiếp theo). Web hiển thị đúng các mốc này. |
 > | 👀 **Quan sát thực tế** | Ngày 09/12/2026 nguồn cập nhật lúc **07:02** giờ VN. Vì vậy tài liệu ghi *"khoảng 7h sáng"*, nhưng giờ có thể xê dịch vài chục phút giữa các ngày. |
-> | ✅ **Hệ quả** | Hệ thống chạy **mỗi 5 phút**: nguồn đổi số thì ghi dòng mới, không đổi thì chỉ tăng *Số lần chạy*. Bấm *Đồng bộ ngay* nhiều lần trong ngày sẽ báo *"Tỷ giá không thay đổi"* và **không ghi dòng trùng**. |
+> | ✅ **Hệ quả** | Hệ thống chạy **mỗi 5 phút**: nguồn đổi số thì ghi dòng mới, không đổi thì chỉ tăng số đếm (*Số lần tự động* / *Số lần thủ công*). Bấm *Đồng bộ ngay* nhiều lần trong ngày sẽ báo *"Tỷ giá không thay đổi"* và **không ghi dòng trùng**. |
 
 ## Bàn giao
 Giải pháp: **Python + Web**. Lịch chạy tự động do GitHub Actions đảm nhiệm, giao diện web đặt trên Render, dữ liệu lưu trong Google Sheet.
@@ -30,7 +30,7 @@ Giải pháp: **Python + Web**. Lịch chạy tự động do GitHub Actions đ�
 | Cấu trúc source | [SOURCE_STRUCTURE.md](python-exam/docs/SOURCE_STRUCTURE.md) |
 | Hướng dẫn cài đặt, chạy trên máy, deploy (cho IT) | [README.md](python-exam/README.md) |
 
-Google Sheet (database) có 2 tab: **TyGiaQuyDoi** (Ngày · USD→VND · Nguồn cập nhật · Ghi lúc · Kiểu chạy · Số lần chạy) và **Lỗi** (Thời gian · Nội dung lỗi).
+Google Sheet (database) có 2 tab: **TyGiaQuyDoi** (Ngày · USD→VND · Nguồn cập nhật · Ghi lúc · Kiểu chạy · Số lần tự động · Số lần thủ công) và **Lỗi** (Thời gian · Nội dung lỗi).
 
 ## Cách hiểu yêu cầu 2
 > *"Chạy 02 lần trong cùng một ngày thì không bị trùng dòng."*
@@ -39,13 +39,13 @@ Chạy nhiều lần trong ngày thì Sheet **không có hai dòng trùng nhau**
 
 | Tình huống | Kết quả |
 |---|---|
-| Hôm nay chưa có dòng nào | **Thêm dòng**, *Số lần chạy* = 1 |
-| Giá trị **giống** dòng gần nhất | **Không thêm dòng**. Chỉ tăng *Số lần chạy* của dòng đó thêm 1 |
-| Giá trị **khác** dòng gần nhất | **Thêm dòng mới**, *Số lần chạy* = 1. Dòng cũ **giữ nguyên, không bị đè** |
+| Hôm nay chưa có dòng nào | **Thêm dòng**, đếm 1 vào cột theo kiểu chạy (tự động hoặc thủ công) |
+| Giá trị **giống** dòng gần nhất | **Không thêm dòng**. Lần chạy tự động → *Số lần tự động* +1; thủ công → *Số lần thủ công* +1 |
+| Giá trị **khác** dòng gần nhất | **Thêm dòng mới**, đếm 1 theo kiểu chạy. Dòng cũ **giữ nguyên, không bị đè** |
 | Sang ngày mới | Thêm dòng mới cho ngày mới |
 
-- Cột *Số lần chạy* là ô **duy nhất** được cập nhật trên dòng cũ. Tỷ giá, giờ ghi và kiểu chạy của dòng cũ không bao giờ bị sửa.
-- **Ví dụ một ngày:** 8:00 cron ghi dòng 26.005,75 (*Số lần chạy* = 1). Cron 8:05, 8:10 và bấm tay lúc 10:00 cùng giá trị → vẫn 1 dòng, *Số lần chạy* = 4. Nếu nguồn đổi sang 26.100 → thêm dòng thứ 2 (*Số lần chạy* = 1).
+- 2 cột đếm là ô **duy nhất** được cập nhật trên dòng cũ. Tỷ giá, giờ ghi và *Kiểu chạy* (cách **tạo** dòng) không bao giờ bị sửa.
+- **Ví dụ một ngày:** 8:00 cron ghi dòng 26.005,75 (tự động 1, thủ công 0). Cron 8:05, 8:10 và bấm tay lúc 10:00 cùng giá trị → vẫn 1 dòng, *Số lần tự động* = 3, *Số lần thủ công* = 1. Nếu nguồn đổi sang 26.100 → thêm dòng thứ 2 (tự động 1).
 - Người dùng sửa tay số trong Sheet rồi bấm *Đồng bộ ngay*: số thật khác dòng gần nhất nên được ghi thành dòng mới; dòng bị sửa giữ nguyên để đối chiếu.
 
 ## Vì sao chọn Python + Web

@@ -86,6 +86,12 @@ def _rows(value_range: dict, ncol: int) -> list[list]:
     return [(r + [""] * ncol)[:ncol] for r in value_range.get("values", []) if any(str(c).strip() for c in r)]
 
 
+def _dem(r: list) -> dict:
+    """Số lần tự động / thủ công của 1 dòng (dòng cũ chưa có số đếm → 1 lần theo Kiểu chạy)."""
+    td, tc = exchange_rate.dem_lan(r)
+    return {"so_lan": td + tc, "so_lan_tu_dong": td, "so_lan_thu_cong": tc}
+
+
 # ---------------------------------------------------------------- routes
 
 @app.get("/healthz")
@@ -109,7 +115,7 @@ def du_lieu():
     ss = sheet()
     try:
         res = ss.values_batch_get(
-            [f"'{exchange_rate.SHEET_DATA}'!A2:F", f"'{exchange_rate.SHEET_ERROR}'!A2:B"],
+            [f"'{exchange_rate.SHEET_DATA}'!A2:G", f"'{exchange_rate.SHEET_ERROR}'!A2:B"],
             params={"valueRenderOption": "UNFORMATTED_VALUE"},
         )["valueRanges"]
         trang_thai = exchange_rate.mo_ta_trang_thai(ss)
@@ -117,11 +123,11 @@ def du_lieu():
         raise HTTPException(502, f"Lỗi đọc Google Sheet: {e}")
 
     ty_gia = []
-    for r in _rows(res[0], 6):
+    for r in _rows(res[0], 7):
         ngay = _chuan_ngay(r[0])
         if ngay:   # bỏ dòng không có ngày hợp lệ để biểu đồ / lọc ngày không bị sai
             ty_gia.append({"ngay": ngay, "ty_gia": r[1], "nguon": r[2], "ghi_luc": _chuan_gio(r[3]),
-                           "kieu": r[4], "so_lan": r[5]})
+                           "kieu": r[4], **_dem(r)})
     # Sắp theo thời gian (ngày, giờ ghi) – không phụ thuộc thứ tự dòng trong Sheet (có thể bị ai đó sort lại)
     ty_gia.sort(key=lambda d: (d["ngay"], d["ghi_luc"]))
     loi = [{"thoi_gian": r[0], "noi_dung": r[1]} for r in _rows(res[1], 2)]

@@ -564,7 +564,7 @@ function veBieuDo() {
     const r = p.r;
     if (motNgay) {
       p.tip = `${String(r.ghi_luc).slice(11, 16)} · <b>${fmt2.format(r.ty_gia)}</b> VND · ${esc(r.kieu)}` +
-              (Number(r.so_lan) > 1 ? ` · chạy ${esc(r.so_lan)} lần` : "");
+              (Number(r.so_lan) > 1 ? ` · ⏰ ${esc(r.so_lan_tu_dong)} lần tự động, 👆 ${esc(r.so_lan_thu_cong)} lần thủ công` : "");
     } else {
       p.nhan = ddmm(r.ngay).slice(0, 5);
       p.tip = `${ddmm(r.ngay)} · <b>${fmt2.format(r.ty_gia)}</b> VND`;
@@ -656,9 +656,9 @@ function veBieuDo() {
 function veBang() {
   const rows = [...DATA.ty_gia].reverse();
   $("tab-hist").innerHTML = rows.length ? `<table>
-      <thead><tr><th>Ngày</th><th class="num">USD → VND</th><th>Nguồn cập nhật</th><th>Ghi lúc</th><th>Kiểu chạy</th><th class="num">Số lần chạy</th></tr></thead>
+      <thead><tr><th>Ngày</th><th class="num">USD → VND</th><th>Nguồn cập nhật</th><th>Ghi lúc</th><th>Kiểu chạy</th><th class="num">Số lần tự động</th><th class="num">Số lần thủ công</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><td>${ddmm(r.ngay)}</td><td class="num">${typeof r.ty_gia === "number" ? fmt2.format(r.ty_gia) : esc(r.ty_gia)}</td>
-        <td>${esc(r.nguon)}</td><td>${esc(String(r.ghi_luc).slice(11, 19))}</td><td>${r.kieu === "Tự động" ? "⏰" : "👆"} ${esc(r.kieu)}</td><td class="num">${r.so_lan === "" || r.so_lan == null ? "—" : esc(r.so_lan)}</td></tr>`).join("")}</tbody></table>`
+        <td>${esc(r.nguon)}</td><td>${esc(String(r.ghi_luc).slice(11, 19))}</td><td>${r.kieu === "Tự động" ? "⏰" : "👆"} ${esc(r.kieu)}</td><td class="num">${esc(r.so_lan_tu_dong ?? "—")}</td><td class="num">${esc(r.so_lan_thu_cong ?? "—")}</td></tr>`).join("")}</tbody></table>`
     : `<div class="empty">Chưa có dữ liệu.</div>`;
   const loi = DATA.loi;
   $("err-count").textContent = loi.length; $("err-count").style.display = loi.length ? "" : "none";
@@ -694,7 +694,7 @@ $("btn-sync").onclick = (e) => bam(e.currentTarget, async () => {
     const ganNhat = cungNgay.length ? String(cungNgay[cungNgay.length - 1].ghi_luc).slice(11, 16) : "";
     thongBao({ loai: "info", tieuDe: "Tỷ giá không thay đổi",
       noiDung: `Giá trị không thay đổi so với lần đồng bộ gần nhất vào Google Sheet${ganNhat ? ` (lúc ${ganNhat} hôm nay)` : " trong ngày"}. Không thêm dòng mới.`,
-      chiTiet: [["1 USD", fmt2.format(kq.ty_gia) + " VND"], ["Số lần chạy của dòng này", String(kq.so_lan || "—")],
+      chiTiet: [["1 USD", fmt2.format(kq.ty_gia) + " VND"], ["Số lần chạy của dòng này", `⏰ Tự động: ${kq.so_lan_tu_dong ?? "—"} · 👆 Thủ công: ${kq.so_lan_thu_cong ?? "—"}`],
                 ["Nguồn có số mới khoảng", kq.lan_toi || "—"]] });
   } else if (kq.ket_qua === "LOI") {
     thongBao({ loai: "error", tieuDe: "Không lấy được tỷ giá",

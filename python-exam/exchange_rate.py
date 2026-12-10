@@ -30,13 +30,15 @@ MAX_RETRIES = 3
 
 SHEET_DATA = "TyGiaQuyDoi"
 SHEET_ERROR = "Lỗi"
-HEADERS_DATA = ["Ngày", "USD → VND", "Nguồn cập nhật (giờ VN)", "Ghi lúc", "Kiểu chạy", "Số lần chạy"]
+HEADERS_DATA = ["Ngày", "USD → VND", "Nguồn cập nhật (giờ VN)", "Ghi lúc", "Kiểu chạy",
+                "Số lần tự động", "Số lần thủ công"]
+COT_DEM_CU = "Số lần chạy"   # bản cũ: 1 cột đếm chung ở F → tự tách thành 2 cột khi gặp
 HEADERS_ERROR = ["Thời gian", "Nội dung lỗi"]
 # Trạng thái BẬT/TẮT/TẠM DỪNG do menu (Menu.gs) lưu trong developer metadata của Sheet
 META_KEY = "tygia_trang_thai"
 
 # Lịch chạy. PHẢI khớp với cron trong .github/workflows/exchange-rate.yml: "*/5 * * * *" = mỗi 5 phút.
-# Cùng giá trị trong ngày thì không thêm dòng, chỉ tăng "Số lần chạy" (yêu cầu 2).
+# Cùng giá trị trong ngày thì không thêm dòng, chỉ tăng "Số lần tự động"/"Số lần thủ công" (yêu cầu 2).
 PHUT_CHAY = 5          # --every mặc định (chạy ở máy)
 GIO_CHAY = "08:00"     # --daily mặc định (chạy ở máy, nếu muốn 1 lần/ngày)
 LICH_CHAY = os.getenv("LICH_CHAY", "mỗi 5 phút")   # chữ hiện trên web, cạnh công tắc
@@ -108,7 +110,7 @@ def mo_sheet():
 
 def lay_tab(ss, ten: str, headers: list):
     """Lấy tab theo tên; chưa có thì tạo, ghi tiêu đề và định dạng.
-    Tab cũ thiếu cột / tiêu đề cũ (vd chưa có "Số lần chạy") thì tự nâng cấp."""
+    Tab cũ thiếu cột / tiêu đề cũ (vd còn cột "Số lần chạy" chung) thì tự nâng cấp."""
     import gspread
     try:
         ws = ss.worksheet(ten)
@@ -116,16 +118,39 @@ def lay_tab(ss, ten: str, headers: list):
         ws = ss.add_worksheet(title=ten, rows=1000, cols=len(headers))
     if ws.col_count < len(headers):
         ws.add_cols(len(headers) - ws.col_count)
-    if ws.row_values(1) != headers:
+    tieu_de = ws.row_values(1)
+    if tieu_de != headers:
+        if ten == SHEET_DATA and len(tieu_de) > 5 and tieu_de[5] == COT_DEM_CU:
+            _tach_cot_dem_cu(ws)
         ws.update(values=[headers], range_name="A1", value_input_option="RAW")
         dinh_dang_tab(ss, ws)
     return ws
 
 
+def _tach_cot_dem_cu(ws) -> None:
+    """Chuyển cột "Số lần chạy" (đếm chung) của bản cũ sang 2 cột F = tự động, G = thủ công.
+    Bản cũ không biết lần nào tự động / thủ công → dồn cả số đếm vào cột theo "Kiểu chạy" của dòng."""
+    from gspread.utils import ValueRenderOption
+    rows = ws.get_values("A2:G", value_render_option=ValueRenderOption.unformatted)
+    moi = []
+    for r in rows:
+        r = list(r) + [""] * (7 - len(r))
+        if not any(str(c).strip() for c in r):
+            moi.append(["", ""])
+            continue
+        try:
+            tong = int(float(r[5])) if str(r[5]).strip() else 1
+        except ValueError:
+            tong = 1
+        moi.append([0, tong] if r[4] == KIEU_THU_CONG else [tong, 0])
+    if moi:
+        ws.update(values=moi, range_name=f"F2:G{len(moi) + 1}", value_input_option="RAW")
+
+
 # Định dạng 2 tab: (độ rộng cột px, căn lề, định dạng số)
 _COT = {
     SHEET_DATA: [(110, "CENTER", None), (130, "RIGHT", "#,##0.00"), (230, "LEFT", None),
-                 (160, "CENTER", None), (110, "CENTER", None), (130, "CENTER", None)],
+                 (160, "CENTER", None), (110, "CENTER", None), (120, "CENTER", None), (120, "CENTER", None)],
     SHEET_ERROR: [(160, "CENTER", None), (640, "LEFT", None)],
 }
 _MAU_TIEU_DE = {SHEET_DATA: (0.11, 0.37, 0.65), SHEET_ERROR: (0.75, 0.22, 0.17)}  # xanh dương / đỏ
@@ -206,29 +231,45 @@ def ly_do_bo_qua(ss, tt: dict | None = None) -> str | None:
 KIEU_TU_DONG, KIEU_THU_CONG = "Tự động", "Thủ công"
 
 
-def ghi_ty_gia(ss, ngay: str, ty_gia: float, nguon: str, kieu: str) -> tuple[bool, int]:
+def dem_lan(r: list) -> tuple[int, int]:
+    """(số lần tự động, số lần thủ công) của 1 dòng. Dòng chưa có số đếm → 1 lần theo "Kiểu chạy"."""
+    def so(i):
+        try:
+            return int(float(r[i])) if len(r) > i and str(r[i]).strip() else None
+        except ValueError:
+            return None
+    td, tc = so(5), so(6)
+    if td is None and tc is None:
+        return (0, 1) if len(r) > 4 and r[4] == KIEU_THU_CONG else (1, 0)
+    return td or 0, tc or 0
+
+
+def ghi_ty_gia(ss, ngay: str, ty_gia: float, nguon: str, kieu: str) -> tuple[bool, int, int]:
     """Quy tắc ghi trong MỘT ngày (như nhau cho Tự động và Thủ công), so theo giá trị tỷ giá:
-    - Giá trị KHÁC dòng gần nhất của ngày (hoặc chưa có dòng nào) → THÊM dòng mới, "Số lần chạy" = 1.
-    - Giá trị GIỐNG → KHÔNG thêm dòng (không trùng dòng), chỉ tăng "Số lần chạy" của dòng đó thêm 1.
-    Không bao giờ sửa tỷ giá / giờ ghi / kiểu chạy của dòng cũ.
-    Trả về (có thêm dòng mới không, số lần chạy hiện tại của dòng)."""
+    - Giá trị KHÁC dòng gần nhất của ngày (hoặc chưa có dòng nào) → THÊM dòng mới, đếm 1 lần theo kiểu chạy.
+    - Giá trị GIỐNG → KHÔNG thêm dòng (không trùng dòng), chỉ tăng "Số lần tự động" hoặc "Số lần thủ công"
+      của dòng đó thêm 1 (tuỳ lần này chạy kiểu gì).
+    Không bao giờ sửa tỷ giá / giờ ghi / kiểu chạy (kiểu của lần TẠO dòng) của dòng cũ.
+    Trả về (có thêm dòng mới không, số lần tự động, số lần thủ công) của dòng."""
     from gspread.utils import ValueRenderOption
     ws = lay_tab(ss, SHEET_DATA, HEADERS_DATA)
-    rows = ws.get_values("A2:F", value_render_option=ValueRenderOption.unformatted)
+    rows = ws.get_values("A2:G", value_render_option=ValueRenderOption.unformatted)
     trong_ngay = [(i + 2, r) for i, r in enumerate(rows) if r and str(r[0]).strip() == ngay]
     if trong_ngay:
         so_dong, r = trong_ngay[-1]
         if len(r) > 1 and cung_so(r[1], ty_gia):
-            try:
-                so_lan = int(float(r[5])) + 1 if len(r) > 5 and str(r[5]).strip() else 2
-            except ValueError:
-                so_lan = 2
-            ws.update(values=[[so_lan]], range_name=f"F{so_dong}", value_input_option="RAW")
-            return False, so_lan
+            td, tc = dem_lan(r)
+            if kieu == KIEU_THU_CONG:
+                tc += 1
+            else:
+                td += 1
+            ws.update(values=[[td, tc]], range_name=f"F{so_dong}:G{so_dong}", value_input_option="RAW")
+            return False, td, tc
     ghi_luc = now_vn().strftime("%Y-%m-%d %H:%M:%S")
+    td, tc = (0, 1) if kieu == KIEU_THU_CONG else (1, 0)
     # RAW: giữ "2026-12-09" ở dạng chữ để lần sau so sánh chính xác
-    ws.append_row([ngay, ty_gia, nguon, ghi_luc, kieu, 1], value_input_option="RAW", table_range="A1")
-    return True, 1
+    ws.append_row([ngay, ty_gia, nguon, ghi_luc, kieu, td, tc], value_input_option="RAW", table_range="A1")
+    return True, td, tc
 
 
 def ghi_loi(ss, noi_dung: str) -> None:
@@ -299,19 +340,20 @@ def dong_bo(ss, force: bool = False) -> dict:
         ty_gia = data["rates"]["VND"]
         nguon = gio_nguon_vn(data.get("time_last_update_utc", ""))
         lan_toi = gio_nguon_vn(data.get("time_next_update_utc", ""))   # lần nguồn dự kiến có số mới
-        them, so_lan = ghi_ty_gia(ss, ngay, ty_gia, nguon, KIEU_THU_CONG if force else KIEU_TU_DONG)
+        them, td, tc = ghi_ty_gia(ss, ngay, ty_gia, nguon, KIEU_THU_CONG if force else KIEU_TU_DONG)
+        dem = {"so_lan": td + tc, "so_lan_tu_dong": td, "so_lan_thu_cong": tc}
     except Exception as e:
         ghi_loi(ss, str(e))
         return {"ket_qua": "LOI", "thong_bao": str(e)}
     if not them:
         return {"ket_qua": "KHONG_DOI", "ngay": ngay, "ty_gia": ty_gia, "nguon": nguon, "lan_toi": lan_toi,
-                "ten_nguon": TEN_NGUON, "so_lan": so_lan,
+                "ten_nguon": TEN_NGUON, **dem,
                 "thong_bao": f"Tỷ giá không thay đổi so với lần đồng bộ gần nhất vào Google Sheet trong ngày "
-                             f"(1 USD = {so_vn(ty_gia)} VND) → không thêm dòng, số lần chạy = {so_lan}. "
+                             f"(1 USD = {so_vn(ty_gia)} VND) → không thêm dòng, "
+                             f"số lần chạy: tự động {td}, thủ công {tc}. "
                              f"Nguồn có số mới khoảng {lan_toi}."}
     return {"ket_qua": "THANH_CONG", "ngay": ngay, "ty_gia": ty_gia, "nguon": nguon, "lan_toi": lan_toi,
-            "ten_nguon": TEN_NGUON,
-            "so_lan": so_lan,
+            "ten_nguon": TEN_NGUON, **dem,
             "thong_bao": f"Ngày {ngay}: 1 USD = {so_vn(ty_gia)} VND → đã thêm dòng mới."}
 
 
