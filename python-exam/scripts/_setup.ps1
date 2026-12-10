@@ -7,9 +7,8 @@ $SetupOK = $false   # script gọi kiểm tra biến này (exit trong file dot-s
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
 if (-not (Test-Path ".env")) {
-    Copy-Item ".env.example" ".env"
-    Write-Host "Đã tạo file .env từ .env.example. Hãy mở .env, điền SHEET_ID và GOOGLE_CREDENTIALS_FILE rồi chạy lại." -ForegroundColor Yellow
-    return
+    Copy-Item ".env.example" ".env"   # .env.example đã điền sẵn Sheet đang dùng → chạy luôn
+    Write-Host "Đã tạo file .env từ .env.example (Sheet đang dùng). Muốn đổi cấu hình thì sửa file .env." -ForegroundColor Yellow
 }
 Get-Content ".env" -Encoding utf8 | Where-Object { $_ -match '^\s*[A-Z_]+=' } | ForEach-Object {
     $k, $v = $_ -split '=', 2

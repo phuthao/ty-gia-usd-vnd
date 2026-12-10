@@ -25,18 +25,16 @@ ty-gia-usd-vnd\
 └── python-exam\
 ```
 
-## Bước 4 – Tạo file cấu hình `.env`
-```powershell
-Copy-Item .env.example .env
-notepad .env
-```
-Điền rồi lưu:
+## Bước 4 – Cấu hình `.env` (không cần làm gì)
+Lần chạy đầu, script tự tạo `.env` từ `.env.example`, đã điền sẵn **Google Sheet đang sử dụng** và đường dẫn file key ở Bước 3.
 
-| Dòng | Điền gì |
+Chỉ sửa `.env` (`notepad .env`) khi cần:
+
+| Dòng | Khi nào sửa |
 |---|---|
-| `GOOGLE_CREDENTIALS_FILE=` | `../<tên file key>.json` |
-| `SHEET_ID=` | Đoạn giữa `/d/` và `/edit` trong link Google Sheet |
-| `CRON_GIO=` | Giờ tự chạy mỗi ngày, vd `08:00`. Để trống = không tự chạy |
+| `GOOGLE_CREDENTIALS_FILE=` | File key đặt chỗ khác / tên khác |
+| `SHEET_ID=` | Muốn dùng Sheet khác (đoạn giữa `/d/` và `/edit` trong link) |
+| `CRON_GIO=` | Muốn máy tự chạy mỗi ngày, vd `08:00`. Mặc định trống vì Sheet đang dùng đã có lịch Apps Script |
 
 ## Bước 5 – Chạy
 ```powershell
@@ -56,7 +54,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 |---|---|
 | `running scripts is disabled` | Chạy lại lệnh `Set-ExecutionPolicy -Scope Process Bypass` |
 | `python` không chạy / mở Microsoft Store | Cài lại Python, nhớ tick *Add python.exe to PATH* |
-| `Đã tạo file .env …` / `chưa có SHEET_ID` | Làm Bước 4 rồi chạy lại |
+| `File .env chưa có SHEET_ID` | Mở `.env`, điền lại `SHEET_ID` (Bước 4) |
 | `Không tìm thấy file key` | Làm Bước 3, kiểm tra `GOOGLE_CREDENTIALS_FILE` |
 | `403` / `permission` | Sheet chưa chia sẻ quyền chỉnh sửa cho email trong file key |
 | `404` | `SHEET_ID` sai |
