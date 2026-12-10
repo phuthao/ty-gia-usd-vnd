@@ -1,14 +1,18 @@
-﻿# Chạy TỰ ĐỘNG mỗi ngày ở máy (giống cron của GitHub, dùng khi chạy local).
-#   .\scripts\run_scheduler.ps1            mỗi ngày lúc 08:00 (giờ VN)
-#   .\scripts\run_scheduler.ps1 09:30      mỗi ngày lúc 09:30
+﻿# Chạy TỰ ĐỘNG ở máy (giống cron của GitHub, dùng khi chạy local).
+#   .\scripts\run_scheduler.ps1            mỗi 5 phút (giống GitHub)
+#   .\scripts\run_scheduler.ps1 10         mỗi 10 phút
+#   .\scripts\run_scheduler.ps1 09:30      mỗi ngày lúc 09:30 (giờ VN)
 #   .\scripts\run_scheduler.ps1 ngay       chạy đúng 1 lần ngay bây giờ rồi thoát
 # Cửa sổ PowerShell phải để mở, máy không tắt. Ctrl+C để dừng.
 # Vẫn tôn trọng công tắc Bật/Tắt trên web (đang Tắt thì bỏ qua, không ghi).
-param([string]$Gio = "08:00")
+param([string]$Gio = "5")
 . "$PSScriptRoot\_setup.ps1"
 
 if ($Gio -eq "ngay") {
     .\.venv\Scripts\python exchange_rate.py
+} elseif ($Gio -match '^\d+$') {
+    Write-Host "Tự lấy tỷ giá mỗi $Gio phút. Ctrl+C để dừng." -ForegroundColor Green
+    .\.venv\Scripts\python exchange_rate.py --every $Gio
 } else {
     Write-Host "Tự lấy tỷ giá mỗi ngày lúc $Gio (giờ VN). Ctrl+C để dừng." -ForegroundColor Green
     .\.venv\Scripts\python exchange_rate.py --daily $Gio

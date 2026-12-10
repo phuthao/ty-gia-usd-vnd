@@ -5,7 +5,7 @@ Sơ đồ hoạt động, cây thư mục và "muốn sửa gì thì mở file n
 ## Đáp ứng yêu cầu
 | # | Cách làm |
 |---|---|
-| 1 | GitHub Actions `cron: "0 1 * * *"` (01:00 UTC = 08:00 VN), chạy kể cả khi không ai mở web. Chạy ở máy: `run_scheduler.ps1` cũng chạy mỗi ngày lúc 08:00. |
+| 1 | GitHub Actions `cron: "*/5 * * * *"` (mỗi 5 phút), chạy kể cả khi không ai mở web. Chạy ở máy: `run_scheduler.ps1` cũng chạy mỗi 5 phút. |
 | 2 | Trong 1 ngày, so với **dòng gần nhất**: giá trị giống → **không thêm dòng**, chỉ tăng cột **"Số lần chạy"**; giá trị khác → **thêm dòng mới**, không đè dòng cũ. Áp dụng như nhau cho cron và thủ công. Chi tiết và ví dụ: [README gốc](../README.md#cách-hiểu-yêu-cầu-2); 9 case được kiểm thử trong `tests/test_exchange_rate.py` (`test_case1…9`). Chống bấm chồng: khoá trong web (trả 409) và `concurrency` trong workflow. |
 | 3 | Thử lại 3 lần (chờ 2s, 4s). Vẫn lỗi → ghi **thời gian + nội dung lỗi** vào tab **Lỗi**, web hiện ở thẻ *Lỗi gần đây*. Cron lỗi thì workflow báo đỏ và GitHub gửi email. |
 | 4 | `docs/USER_GUIDE.md` (1 trang: bật/tắt, xem kết quả, khi có lỗi). Nhân viên mở ngay trên web bằng nút **📖 Hướng dẫn**, không cần GitHub. |
@@ -81,7 +81,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
    |---|---|
    | `GOOGLE_CREDENTIALS_FILE=` | Đường dẫn tới file key, tính từ thư mục `python-exam`. Vd `../ten-file-key.json` |
    | `SHEET_ID=` | ID của Sheet (Bước 2) |
-   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định `mỗi ngày lúc 8:00` |
+   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định `mỗi 5 phút` |
 
 `.env` và file key đã được `.gitignore` chặn, nên **không bị đưa lên GitHub**.
 
@@ -97,14 +97,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
 #### 3.6. Chạy tự động theo lịch trên máy (thay cho cron)
 Trên máy **không có cron của GitHub**. Mở **thêm một cửa sổ PowerShell** (cửa sổ web vẫn để chạy) và gõ:
 ```powershell
-.\scripts\run_scheduler.ps1            # mỗi ngày lúc 08:00 (giờ VN), giống GitHub
-.\scripts\run_scheduler.ps1 09:30      # mỗi ngày lúc 09:30  ← đổi giờ ở đây
+.\scripts\run_scheduler.ps1            # mỗi 5 phút, giống GitHub
+.\scripts\run_scheduler.ps1 10         # mỗi 10 phút
+.\scripts\run_scheduler.ps1 09:30      # mỗi ngày lúc 09:30 (giờ VN)
 .\scripts\run_scheduler.ps1 ngay       # chạy đúng 1 lần ngay bây giờ rồi thoát
 ```
-- Script in ra *"Lần chạy tới: …"* rồi chờ tới giờ đó mới chạy. Chạy xong tự hẹn sang ngày hôm sau.
+- Script in ra *"Lần chạy tới: …"* rồi chờ tới giờ đó mới chạy. Chạy xong tự hẹn lần kế tiếp.
 - Mỗi lần chạy in ra kết quả: thêm dòng mới, *"không thêm dòng trùng"*, *"bỏ qua"* (khi công tắc đang Tắt), hoặc lỗi.
 - Script vẫn tôn trọng công tắc **Bật/Tắt** trên web: đang Tắt thì bỏ qua, không ghi gì.
-- Nếu đổi giờ, sửa `LICH_CHAY` trong `.env` cho khớp (vd `LICH_CHAY=mỗi ngày lúc 9:30`), rồi chạy lại `run_web.ps1` để chữ trên web đổi theo.
+- Nếu đổi lịch, sửa `LICH_CHAY` trong `.env` cho khớp (vd `LICH_CHAY=mỗi 10 phút`), rồi chạy lại `run_web.ps1` để chữ trên web đổi theo.
 - Dừng: bấm **Ctrl+C**. Đóng cửa sổ hoặc tắt máy cũng làm lịch dừng.
 
 #### 3.7. Chạy bộ test
@@ -139,7 +140,7 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
    - `GOOGLE_CREDENTIALS`: mở file JSON, copy **toàn bộ** nội dung rồi dán vào.
    - `SHEET_ID`: ID ở Bước 2.
 3. Vào tab **Actions** → chọn **Tỷ giá USD-VND hằng ngày** → **Run workflow**. Đợi khoảng 1 phút: thấy dấu ✅ xanh và Sheet có dữ liệu là xong.
-4. Từ đây GitHub tự chạy theo lịch đặt trong `exchange-rate.yml` (mỗi ngày lúc 08:00 giờ VN). Workflow **Kiểm thử (pytest)** cũng tự chạy mỗi lần push.
+4. Từ đây GitHub tự chạy theo lịch đặt trong `exchange-rate.yml` (mỗi 5 phút). Workflow **Kiểm thử (pytest)** cũng tự chạy mỗi lần push.
 
 ### Bước 5 – Đưa web lên Render
 1. Vào https://render.com và đăng nhập bằng GitHub.
@@ -153,12 +154,12 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
 
 Về sau, mỗi lần push code lên GitHub thì Render tự cập nhật.
 
-### Bước 6 – Đổi giờ chạy (chỉ khi cần)
-Mặc định hệ thống chạy **mỗi ngày lúc 08:00 giờ VN**. Nguồn có số mới khoảng 07:00 VN (theo [tài liệu nhà cung cấp](https://www.exchangerate-api.com/docs/free), mỗi ngày 1 lần), nên 08:00 lấy được tỷ giá của ngày.
+### Bước 6 – Đổi lịch chạy (chỉ khi cần)
+Mặc định hệ thống chạy **mỗi 5 phút**. Nguồn chỉ có số mới khoảng 1 lần/ngày (theo [tài liệu nhà cung cấp](https://www.exchangerate-api.com/docs/free)), nên phần lớn các lần chạy chỉ tăng *Số lần chạy*, không thêm dòng.
 
-Muốn đổi giờ, ví dụ sang 09:30:
-1. Mở `.github/workflows/exchange-rate.yml`, sửa dòng `- cron: "0 1 * * *"` thành `- cron: "30 2 * * *"`. GitHub tính theo giờ UTC = giờ VN trừ 7.
-2. Mở `python-exam/exchange_rate.py`, sửa `GIO_CHAY = "09:30"` và `LICH_CHAY` thành `"mỗi ngày lúc 9:30"` (chữ hiện trên web).
+Muốn đổi, ví dụ sang mỗi ngày lúc 09:30:
+1. Mở `.github/workflows/exchange-rate.yml`, sửa dòng `- cron: "*/5 * * * *"` thành `- cron: "30 2 * * *"`. GitHub tính theo giờ UTC = giờ VN trừ 7.
+2. Mở `python-exam/exchange_rate.py`, sửa `LICH_CHAY` thành `"mỗi ngày lúc 9:30"` (chữ hiện trên web).
 3. Commit và push.
 4. Chạy ở máy: `.\scripts\run_scheduler.ps1 09:30`.
 
@@ -218,6 +219,6 @@ Khi chạy trên máy: công tắc nằm trong **cùng Sheet**, nên bấm nút 
 | Rủi ro lộ key. | `.gitignore` chặn `*.json` và `.env`. Nếu lộ: xoá key trong Google Cloud, tạo key mới. |
 | Web **không có đăng nhập**: ai có link cũng xem và bấm được nút (kể cả Tắt). | Chỉ gửi link cho nhân viên nội bộ. Mọi lần chạy đều ghi vào Sheet nên dễ kiểm tra lại; không có thao tác nào xoá dữ liệu. |
 | Render free **ngủ** sau 15 phút, lần mở đầu chờ 30–50 giây. | Chỉ ảnh hưởng tốc độ mở trang. Cron vẫn chạy bên GitHub. |
-| Cron tính theo **UTC** và có thể **trễ 5–30 phút**. | Ghi chú `0 1 * * *` = 8h VN. Nguồn chỉ cập nhật 1 lần/ngày nên trễ không ảnh hưởng. |
+| Cron tính theo **UTC** và có thể **trễ 5–30 phút**. | `*/5 * * * *` là mức ngắn nhất GitHub cho phép; lúc đông có thể trễ/bỏ vài lần. Nguồn chỉ cập nhật 1 lần/ngày nên không mất số liệu. |
 | Repo public: lịch tự tắt sau 60 ngày không có commit. | Dùng repo Private. |
 | Không mở được Sheet thì không ghi được tab Lỗi. | Workflow báo đỏ + GitHub gửi email. Web hiện banner đỏ. |

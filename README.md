@@ -17,7 +17,7 @@
 > | 📄 **Theo tài liệu nhà cung cấp** | Gói Open Access làm mới tỷ giá **mỗi ngày một lần**, và nhà cung cấp khuyên không gọi API quá dày. Xem: https://www.exchangerate-api.com/docs/free |
 > | 🕖 **Giờ cập nhật** | **Không cố định.** Mỗi lần gọi, API tự trả về `time_last_update_utc` (lần cập nhật gần nhất) và `time_next_update_utc` (lần cập nhật dự kiến tiếp theo). Web hiển thị đúng các mốc này. |
 > | 👀 **Quan sát thực tế** | Ngày 09/12/2026 nguồn cập nhật lúc **07:02** giờ VN. Vì vậy tài liệu ghi *"khoảng 7h sáng"*, nhưng giờ có thể xê dịch vài chục phút giữa các ngày. |
-> | ✅ **Hệ quả** | Hệ thống chạy **mỗi ngày lúc 08:00** giờ VN, sau giờ nguồn cập nhật, nên lấy được tỷ giá mới của ngày. Bấm *Đồng bộ ngay* nhiều lần trong ngày sẽ báo *"Tỷ giá không thay đổi"* và **không ghi dòng trùng**. |
+> | ✅ **Hệ quả** | Hệ thống chạy **mỗi 5 phút**: nguồn đổi số thì ghi dòng mới, không đổi thì chỉ tăng *Số lần chạy*. Bấm *Đồng bộ ngay* nhiều lần trong ngày sẽ báo *"Tỷ giá không thay đổi"* và **không ghi dòng trùng**. |
 
 ## Bàn giao
 Giải pháp: **Python + Web**. Lịch chạy tự động do GitHub Actions đảm nhiệm, giao diện web đặt trên Render, dữ liệu lưu trong Google Sheet.

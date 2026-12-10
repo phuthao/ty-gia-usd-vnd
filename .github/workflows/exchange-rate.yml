@@ -2,9 +2,9 @@ name: Tỷ giá USD-VND hằng ngày
 
 on:
   schedule:
-    # Mỗi ngày lúc 08:00 giờ VN. Cron tính theo UTC: 01:00 UTC = 08:00 VN.
-    # Đổi giờ thì sửa cả GIO_CHAY / LICH_CHAY trong python-exam/exchange_rate.py cho khớp.
-    - cron: "0 1 * * *"
+    # Mỗi 5 phút (mức ngắn nhất GitHub cho phép; lúc đông GitHub có thể trễ/bỏ vài lần).
+    # Đổi lịch thì sửa cả LICH_CHAY trong python-exam/exchange_rate.py cho khớp (chữ hiện trên web).
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}   # nút "Run workflow" để chạy tay
 
 # Không cho 2 lần chạy chồng lên nhau

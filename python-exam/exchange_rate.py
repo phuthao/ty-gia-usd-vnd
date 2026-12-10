@@ -10,6 +10,7 @@ Biến môi trường:
   GOOGLE_CREDENTIALS_FILE  (chạy local) đường dẫn tới file key JSON, dùng thay cho GOOGLE_CREDENTIALS
 
 Chỉ gọi API, không ghi Sheet:         python exchange_rate.py --dry-run
+Chạy ở máy, mỗi 5 phút:              python exchange_rate.py --every 5
 Chạy ở máy, mỗi ngày lúc 08:00 (VN):  python exchange_rate.py --daily
 """
 import argparse
@@ -34,10 +35,11 @@ HEADERS_ERROR = ["Thời gian", "Nội dung lỗi"]
 # Trạng thái BẬT/TẮT/TẠM DỪNG do menu (Menu.gs) lưu trong developer metadata của Sheet
 META_KEY = "tygia_trang_thai"
 
-# Giờ chạy mỗi ngày (giờ VN). PHẢI khớp với cron trong .github/workflows/exchange-rate.yml:
-#   "0 1 * * *" = 01:00 UTC = 08:00 VN. Nguồn ra số mới khoảng 07:00 VN nên 08:00 lấy được số của ngày.
-GIO_CHAY = "08:00"
-LICH_CHAY = os.getenv("LICH_CHAY", "mỗi ngày lúc 8:00")   # chữ hiện trên web, cạnh công tắc
+# Lịch chạy. PHẢI khớp với cron trong .github/workflows/exchange-rate.yml: "*/5 * * * *" = mỗi 5 phút.
+# Cùng giá trị trong ngày thì không thêm dòng, chỉ tăng "Số lần chạy" (yêu cầu 2).
+PHUT_CHAY = 5          # --every mặc định (chạy ở máy)
+GIO_CHAY = "08:00"     # --daily mặc định (chạy ở máy, nếu muốn 1 lần/ngày)
+LICH_CHAY = os.getenv("LICH_CHAY", "mỗi 5 phút")   # chữ hiện trên web, cạnh công tắc
 
 
 def now_vn() -> datetime:
@@ -253,6 +255,8 @@ def main() -> int:
     parser.add_argument("--format", action="store_true", help="Định dạng lại 2 tab TyGiaQuyDoi và Lỗi trên Sheet")
     parser.add_argument("--daily", nargs="?", const=GIO_CHAY, metavar="HH:MM",
                         help=f"Chạy ở máy: tự chạy mỗi ngày lúc HH:MM giờ VN (mặc định {GIO_CHAY}). Ctrl+C để dừng")
+    parser.add_argument("--every", nargs="?", const=PHUT_CHAY, type=int, metavar="PHUT",
+                        help=f"Chạy ở máy: tự chạy mỗi PHUT phút (mặc định {PHUT_CHAY}). Ctrl+C để dừng")
     args = parser.parse_args()
 
     if args.format:
@@ -264,10 +268,11 @@ def main() -> int:
         print("Đã định dạng lại tab TyGiaQuyDoi và Lỗi.")
         return 0
 
-    if args.daily:
+    if args.every or args.daily:
         try:
             while True:
-                toi = lan_chay_toi(now_vn(), args.daily)
+                toi = (now_vn() + timedelta(minutes=max(1, args.every)) if args.every
+                       else lan_chay_toi(now_vn(), args.daily))
                 print(f"Lần chạy tới: {toi:%d/%m/%Y %H:%M} (giờ VN). Ctrl+C để dừng.", flush=True)
                 while (con := (toi - now_vn()).total_seconds()) > 0:
                     time.sleep(min(con, 60))          # ngủ từng phút để Ctrl+C phản hồi nhanh

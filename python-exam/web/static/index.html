@@ -231,7 +231,7 @@
       <div class="controls">
         <div class="toggle-row">
           <div>
-            <div class="toggle-title" id="lbl-auto">Chạy tự động <span class="lich">mỗi ngày lúc 8:00</span></div>
+            <div class="toggle-title" id="lbl-auto">Chạy tự động <span class="lich">mỗi 5 phút</span></div>
             <div class="hint" id="auto-state" style="margin-top:2px">Đang tải…</div>
           </div>
           <button id="sw-auto" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-auto" disabled>
@@ -708,7 +708,7 @@ async function doiTrangThai(trang_thai) {
   const tt = await api("/api/trang-thai", { method: "POST", body: JSON.stringify({ trang_thai }) });
   veTrangThai(tt);
   thongBao(tt.trang_thai === "BAT"
-    ? { loai: "success", tieuDe: "Đã BẬT chạy tự động", noiDung: `Hệ thống sẽ tự lấy tỷ giá ${tt.lich || "mỗi ngày lúc 8:00"}.` }
+    ? { loai: "success", tieuDe: "Đã BẬT chạy tự động", noiDung: `Hệ thống sẽ tự lấy tỷ giá ${tt.lich || "mỗi 5 phút"}.` }
     : { loai: "warn", tieuDe: "Đã TẮT chạy tự động", noiDung: "Hệ thống sẽ không tự chạy cho đến khi bạn bật lại.\nNút Đồng bộ ngay vẫn dùng được." });
 }
 $("sw-auto").onclick = async (e) => {

@@ -7,7 +7,7 @@
    • 🔄 Đồng bộ ngay  • công tắc Bật / Tắt           ├──▶ Google Sheet: tab TyGiaQuyDoi, tab Lỗi
                                                       │                (+ trạng thái Bật/Tắt ẩn)
  GitHub Actions cron ──── python exchange_rate.py ────┘
-   (mỗi ngày lúc 08:00 giờ VN)
+   (mỗi 5 phút)
 ```
 - **`exchange_rate.py` là lõi duy nhất.** Cron và nút *Đồng bộ ngay* cùng gọi hàm `dong_bo()`, nên logic chống trùng và ghi lỗi chỉ viết một lần.
 - **Cron chạy ở GitHub Actions, độc lập với web.** Web ngủ hay sập thì dữ liệu hằng ngày vẫn được ghi.
@@ -17,7 +17,7 @@
 PhuThao-CobiPet-Exam/
 ├── README.md                   tổng quan bài nộp: nguồn dữ liệu, cách hiểu yêu cầu, bàn giao
 ├── .github/workflows/
-│   ├── exchange-rate.yml       lịch chạy tự động (GitHub Actions) – mỗi ngày 08:00 VN
+│   ├── exchange-rate.yml       lịch chạy tự động (GitHub Actions) – mỗi 5 phút
 │   └── test.yml                tự chạy bộ test mỗi lần push
 ├── render.yaml                 cấu hình đưa web lên Render
 └── python-exam/
@@ -41,7 +41,7 @@ PhuThao-CobiPet-Exam/
     │   └── chart_filter.test.js    kiểm tra lọc ngày của biểu đồ
     ├── scripts/                lệnh chạy trên Windows
     │   ├── run_web.ps1         chạy web trên máy
-    │   ├── run_scheduler.ps1   tự chạy mỗi ngày 08:00 trên máy (thay cho cron)
+    │   ├── run_scheduler.ps1   tự chạy mỗi 5 phút trên máy (thay cho cron)
     │   ├── run_tests.ps1       chạy bộ test
     │   └── _setup.ps1          phần chuẩn bị dùng chung (nạp .env, tạo .venv)
     ├── requirements.txt        thư viện để chạy
