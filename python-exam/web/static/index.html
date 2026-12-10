@@ -563,8 +563,8 @@ function veBieuDo() {
   pts.forEach((p) => {
     const r = p.r;
     if (motNgay) {
-      p.tip = `${String(r.ghi_luc).slice(11, 16)} · <b>${fmt2.format(r.ty_gia)}</b> VND · ${esc(r.kieu)}` +
-              (Number(r.so_lan) > 1 ? ` · ⏰ ${esc(r.so_lan_tu_dong)} lần tự động, 👆 ${esc(r.so_lan_thu_cong)} lần thủ công` : "");
+      p.tip = `${String(r.ghi_luc).slice(11, 16)} · <b>${fmt2.format(r.ty_gia)}</b> VND` +
+              ` · ⏰ ${esc(r.so_lan_tu_dong)} tự động · 👆 ${esc(r.so_lan_thu_cong)} thủ công`;
     } else {
       p.nhan = ddmm(r.ngay).slice(0, 5);
       p.tip = `${ddmm(r.ngay)} · <b>${fmt2.format(r.ty_gia)}</b> VND`;
@@ -656,9 +656,9 @@ function veBieuDo() {
 function veBang() {
   const rows = [...DATA.ty_gia].reverse();
   $("tab-hist").innerHTML = rows.length ? `<table>
-      <thead><tr><th>Ngày</th><th class="num">USD → VND</th><th>Nguồn cập nhật</th><th>Ghi lúc</th><th>Kiểu chạy</th><th class="num">Số lần tự động</th><th class="num">Số lần thủ công</th></tr></thead>
+      <thead><tr><th>Ngày</th><th class="num">USD → VND</th><th>Nguồn cập nhật</th><th>Ghi lúc</th><th class="num">Số lần tự động</th><th class="num">Số lần thủ công</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><td>${ddmm(r.ngay)}</td><td class="num">${typeof r.ty_gia === "number" ? fmt2.format(r.ty_gia) : esc(r.ty_gia)}</td>
-        <td>${esc(r.nguon)}</td><td>${esc(String(r.ghi_luc).slice(11, 19))}</td><td>${r.kieu === "Tự động" ? "⏰" : "👆"} ${esc(r.kieu)}</td><td class="num">${esc(r.so_lan_tu_dong ?? "—")}</td><td class="num">${esc(r.so_lan_thu_cong ?? "—")}</td></tr>`).join("")}</tbody></table>`
+        <td>${esc(r.nguon)}</td><td>${esc(String(r.ghi_luc).slice(11, 19))}</td><td class="num">${esc(r.so_lan_tu_dong ?? "—")}</td><td class="num">${esc(r.so_lan_thu_cong ?? "—")}</td></tr>`).join("")}</tbody></table>`
     : `<div class="empty">Chưa có dữ liệu.</div>`;
   const loi = DATA.loi;
   $("err-count").textContent = loi.length; $("err-count").style.display = loi.length ? "" : "none";

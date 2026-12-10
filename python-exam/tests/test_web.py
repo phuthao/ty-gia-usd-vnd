@@ -23,7 +23,7 @@ def test_trang_chu_va_healthz(client):
 def test_api_data(client, ss):
     exchange_rate.dong_bo(ss)
     d = client.get("/api/data").json()
-    assert d["ty_gia"][0]["ty_gia"] == 26005.75 and d["ty_gia"][0]["kieu"] == "Tự động"
+    assert d["ty_gia"][0]["ty_gia"] == 26005.75 and d["ty_gia"][0]["so_lan_tu_dong"] == 1
     assert d["trang_thai"]["trang_thai"] == "BAT"
     assert d["loi"] == []
 
@@ -32,7 +32,7 @@ def test_sync_lan_2_khong_trung_tang_so_lan_chay(client, ss):
     assert client.post("/api/sync").json()["ket_qua"] == "THANH_CONG"
     kq = client.post("/api/sync").json()
     assert kq["ket_qua"] == "KHONG_DOI" and kq["so_lan"] == 2
-    assert len(ss.data()) == 1 and ss.data()[0][4:] == ["Thủ công", 0, 2]
+    assert len(ss.data()) == 1 and ss.data()[0][4:] == [0, 2]
     r = client.get("/api/data").json()["ty_gia"][0]
     assert (r["so_lan"], r["so_lan_tu_dong"], r["so_lan_thu_cong"]) == (2, 0, 2)
 
@@ -81,10 +81,10 @@ def test_api_data_chuan_hoa_ngay_va_sap_theo_thoi_gian(client, ss):
     """Sheet bị sort lại / ngày gõ tay → web vẫn nhận dữ liệu đúng thứ tự, đúng dạng ngày."""
     ws = exchange_rate.lay_tab(ss, exchange_rate.SHEET_DATA, exchange_rate.HEADERS_DATA)
     ws.rows += [
-        ["2026-12-09", 26005.75, "09/12/2026 07:02", "2026-12-09 18:40:21", "Thủ công", 1],
-        ["2026-12-09", 27005.76, "09/12/2026 07:02", "2026-12-09 08:00:00", "Tự động", 3],  # sort ngược
-        [46000, 25000.00, "x", 46000.5, "Tự động", 1],             # ngày/giờ gõ tay → kiểu số của Sheets
-        ["08/12/2026", 25990.10, "x", "08/12/2026 08:00", "Tự động", 1],  # dạng dd/mm/yyyy
+        ["2026-12-09", 26005.75, "09/12/2026 07:02", "2026-12-09 18:40:21", 0, 1],
+        ["2026-12-09", 27005.76, "09/12/2026 07:02", "2026-12-09 08:00:00", 3, 0],  # sort ngược
+        [46000, 25000.00, "x", 46000.5, 1, 0],             # ngày/giờ gõ tay → kiểu số của Sheets
+        ["08/12/2026", 25990.10, "x", "08/12/2026 08:00", 1, 0],  # dạng dd/mm/yyyy
         ["rác", 1, "", "", "", ""],                                  # ngày không đọc được → bỏ
     ]
     rows = client.get("/api/data").json()["ty_gia"]
@@ -109,10 +109,10 @@ def test_lich_local_chay_kieu_tu_dong_va_ton_trong_cong_tac(client, ss):
     """CRON_PHUT (chạy local): mỗi lần lịch chạy ghi "Tự động"; đang TẮT thì bỏ qua."""
     assert web_app.chay_lich_1_lan()["ket_qua"] == "THANH_CONG"
     assert web_app.chay_lich_1_lan()["ket_qua"] == "KHONG_DOI"
-    assert ss.data()[0][4:] == ["Tự động", 2, 0]
+    assert ss.data()[0][4:] == [2, 0]
     exchange_rate.ghi_trang_thai(ss, "TAT")
     assert web_app.chay_lich_1_lan()["ket_qua"] == "BO_QUA"
-    assert ss.data()[0][5] == 2
+    assert ss.data()[0][4] == 2
 
 
 def test_cron_phut_doc_tu_bien_moi_truong(monkeypatch):

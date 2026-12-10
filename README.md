@@ -20,7 +20,7 @@
 > | ✅ **Hệ quả** | Hệ thống chạy **mỗi 5 phút**: nguồn đổi số thì ghi dòng mới, không đổi thì chỉ tăng số đếm (*Số lần tự động* / *Số lần thủ công*). Bấm *Đồng bộ ngay* nhiều lần trong ngày sẽ báo *"Tỷ giá không thay đổi"* và **không ghi dòng trùng**. |
 
 ## Bàn giao
-Giải pháp: **Python + Web**. Lịch chạy tự động do GitHub Actions đảm nhiệm, giao diện web đặt trên Render, dữ liệu lưu trong Google Sheet.
+Giải pháp: **Python + Web**. Lịch chạy tự động: trigger Apps Script (mỗi 5 phút) gọi GitHub Actions chạy Python, giao diện web đặt trên Render, dữ liệu lưu trong Google Sheet.
 
 | | File |
 |---|---|
@@ -30,7 +30,7 @@ Giải pháp: **Python + Web**. Lịch chạy tự động do GitHub Actions đ�
 | Cấu trúc source | [SOURCE_STRUCTURE.md](python-exam/docs/SOURCE_STRUCTURE.md) |
 | Hướng dẫn cài đặt, chạy trên máy, deploy (cho IT) | [README.md](python-exam/README.md) |
 
-Google Sheet (database) có 2 tab: **TyGiaQuyDoi** (Ngày · USD→VND · Nguồn cập nhật · Ghi lúc · Kiểu chạy · Số lần tự động · Số lần thủ công) và **Lỗi** (Thời gian · Nội dung lỗi).
+Google Sheet (database) có 2 tab: **TyGiaQuyDoi** (Ngày · USD→VND · Nguồn cập nhật · Ghi lúc · Số lần tự động · Số lần thủ công) và **Lỗi** (Thời gian · Nội dung lỗi).
 
 ## Cách hiểu yêu cầu 2
 > *"Chạy 02 lần trong cùng một ngày thì không bị trùng dòng."*
@@ -39,18 +39,18 @@ Chạy nhiều lần trong ngày thì Sheet **không có hai dòng trùng nhau**
 
 | Tình huống | Kết quả |
 |---|---|
-| Hôm nay chưa có dòng nào | **Thêm dòng**, đếm 1 vào cột theo kiểu chạy (tự động hoặc thủ công) |
+| Hôm nay chưa có dòng nào | **Thêm dòng**, đếm 1 vào *Số lần tự động* hoặc *Số lần thủ công* (tuỳ lần chạy) |
 | Giá trị **giống** dòng gần nhất | **Không thêm dòng**. Lần chạy tự động → *Số lần tự động* +1; thủ công → *Số lần thủ công* +1 |
-| Giá trị **khác** dòng gần nhất | **Thêm dòng mới**, đếm 1 theo kiểu chạy. Dòng cũ **giữ nguyên, không bị đè** |
+| Giá trị **khác** dòng gần nhất | **Thêm dòng mới**, đếm 1 như trên. Dòng cũ **giữ nguyên, không bị đè** |
 | Sang ngày mới | Thêm dòng mới cho ngày mới |
 
-- 2 cột đếm là ô **duy nhất** được cập nhật trên dòng cũ. Tỷ giá, giờ ghi và *Kiểu chạy* (cách **tạo** dòng) không bao giờ bị sửa.
+- 2 cột đếm là ô **duy nhất** được cập nhật trên dòng cũ. Tỷ giá và giờ ghi không bao giờ bị sửa.
 - **Ví dụ một ngày:** 8:00 cron ghi dòng 26.005,75 (tự động 1, thủ công 0). Cron 8:05, 8:10 và bấm tay lúc 10:00 cùng giá trị → vẫn 1 dòng, *Số lần tự động* = 3, *Số lần thủ công* = 1. Nếu nguồn đổi sang 26.100 → thêm dòng thứ 2 (tự động 1).
 - Người dùng sửa tay số trong Sheet rồi bấm *Đồng bộ ngay*: số thật khác dòng gần nhất nên được ghi thành dòng mới; dòng bị sửa giữ nguyên để đối chiếu.
 
 ## Vì sao chọn Python + Web
 - **Giao diện thân thiện cho người không rành kỹ thuật:** xem tỷ giá trực tiếp, biểu đồ, lịch sử, lỗi; một nút *Đồng bộ ngay* và một công tắc *Bật/Tắt*.
-- **Lịch chạy độc lập với web:** web ngủ hay lỗi thì GitHub Actions vẫn ghi dữ liệu đúng lịch.
+- **Lịch chạy độc lập với web:** web ngủ hay lỗi thì Apps Script + GitHub Actions vẫn ghi dữ liệu đúng lịch.
 - **Có quản lý phiên bản và test tự động:** mọi thay đổi nằm trên GitHub, bộ test chạy lại mỗi lần push.
 - Đánh đổi: cài đặt lâu hơn so với chỉ dùng Google Apps Script, vì cần thêm GitHub, Render và key Service Account (khoảng 30 phút, có hướng dẫn từng bước).
 

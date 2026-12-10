@@ -6,18 +6,18 @@
    • xem tỷ giá, biểu đồ, lịch sử, lỗi               │  gspread + Service Account
    • 🔄 Đồng bộ ngay  • công tắc Bật / Tắt           ├──▶ Google Sheet: tab TyGiaQuyDoi, tab Lỗi
                                                       │                (+ trạng thái Bật/Tắt ẩn)
- GitHub Actions cron ──── python exchange_rate.py ────┘
-   (mỗi 5 phút)
+ Apps Script trigger ──▶ GitHub Actions ──── python exchange_rate.py ────┘
+   (mỗi 5 phút, Cron.gs)   (workflow_dispatch, kieu=tu_dong)
 ```
 - **`exchange_rate.py` là lõi duy nhất.** Cron và nút *Đồng bộ ngay* cùng gọi hàm `dong_bo()`, nên logic chống trùng và ghi lỗi chỉ viết một lần.
-- **Cron chạy ở GitHub Actions, độc lập với web.** Web ngủ hay sập thì dữ liệu hằng ngày vẫn được ghi.
+- **Lịch (Apps Script → GitHub Actions) độc lập với web.** Web ngủ hay sập thì dữ liệu vẫn được ghi.
 
 ## Cây thư mục
 ```
 PhuThao-CobiPet-Exam/
 ├── README.md                   tổng quan bài nộp: nguồn dữ liệu, cách hiểu yêu cầu, bàn giao
 ├── .github/workflows/
-│   ├── exchange-rate.yml       lịch chạy tự động (GitHub Actions) – mỗi 5 phút
+│   ├── exchange-rate.yml       job lấy tỷ giá (GitHub Actions), được Apps Script gọi mỗi 5 phút
 │   └── test.yml                tự chạy bộ test mỗi lần push
 ├── render.yaml                 cấu hình đưa web lên Render
 └── python-exam/
@@ -32,6 +32,7 @@ PhuThao-CobiPet-Exam/
     │   ├── app.py              máy chủ web FastAPI: /api/data, /api/sync, /api/trang-thai, /api/huong-dan
     │   └── static/index.html   giao diện một trang (HTML/JS thuần, không cần build)
     ├── google-sheet/
+    │   ├── Cron.gs             lịch 5 phút: trigger Apps Script gọi GitHub Actions (kiểu Tự động)
     │   └── Menu.gs             (tuỳ chọn) menu Bật/Tắt ngay trong Google Sheet
     ├── tests/                  bộ test tự động (Sheet giả + API giả, không cần mạng)
     │   ├── conftest.py         Google Sheet giả, API giả
@@ -54,7 +55,7 @@ PhuThao-CobiPet-Exam/
 ## Muốn sửa gì thì mở file nào
 | Muốn | File |
 |---|---|
-| Đổi giờ chạy tự động | `.github/workflows/exchange-rate.yml` (cron, giờ UTC) + `GIO_CHAY` / `LICH_CHAY` trong `exchange_rate.py` |
+| Đổi lịch chạy tự động | Bản deploy: `LICH_PHUT` trong `google-sheet/Cron.gs` (rồi chạy lại `caiDatLich`). Chạy ở máy: `CRON_PHUT` trong `.env` |
 | Đổi quy tắc chống trùng, cách ghi lỗi | `exchange_rate.py` (hàm `ghi_ty_gia`, `ghi_loi`, `dong_bo`) |
 | Đổi tên tab, tên cột trong Sheet | `exchange_rate.py` (`SHEET_DATA`, `SHEET_ERROR`, `HEADERS_DATA`) |
 | Sửa giao diện web | `web/static/index.html` |

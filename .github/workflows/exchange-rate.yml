@@ -1,11 +1,17 @@
 name: Tỷ giá USD-VND hằng ngày
+run-name: ${{ inputs.kieu == 'tu_dong' && '⏰ Tự động (Apps Script)' || '👆 Thủ công' }}
 
+# Lịch 5 phút do Apps Script giữ (python-exam/google-sheet/Cron.gs): trigger của Apps Script
+# gọi "Run workflow" kèm kieu = tu_dong. Không dùng "schedule" của GitHub vì hay trễ / bỏ lượt,
+# và để không bị chạy đôi (đếm trùng "Số lần tự động").
 on:
-  schedule:
-    # Mỗi 5 phút (mức ngắn nhất GitHub cho phép; lúc đông GitHub có thể trễ/bỏ vài lần).
-    # Đổi lịch thì sửa cả LICH_CHAY trong python-exam/exchange_rate.py cho khớp (chữ hiện trên web).
-    - cron: "*/5 * * * *"
-  workflow_dispatch: {}   # nút "Run workflow" để chạy tay
+  workflow_dispatch:
+    inputs:
+      kieu:
+        description: "Kiểu chạy (bấm tay thì để thu_cong)"
+        type: choice
+        options: [thu_cong, tu_dong]
+        default: thu_cong
 
 # Không cho 2 lần chạy chồng lên nhau
 concurrency:
@@ -32,4 +38,5 @@ jobs:
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
-          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+          # tu_dong (Apps Script) → "Tự động", tôn trọng công tắc Bật/Tắt. Còn lại (bấm tay) → "Thủ công".
+          FORCE: ${{ inputs.kieu != 'tu_dong' }}
