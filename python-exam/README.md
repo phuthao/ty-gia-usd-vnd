@@ -6,7 +6,7 @@ Sơ đồ hoạt động, cây thư mục và "muốn sửa gì thì mở file n
 | # | Cách làm |
 |---|---|
 | 1 | Trigger **Apps Script** mỗi ngày ~08:00 giờ VN (`google-sheet/Cron.gs`) gọi **GitHub Actions** chạy `exchange_rate.py` (kiểu *Tự động*), chạy kể cả khi không ai mở web. Không dùng cron của GitHub vì hay trễ / bỏ lượt. Chạy ở máy: web tự chạy lịch theo `CRON_GIO=08:00` trong `.env`. |
-| 2 | Trong 1 ngày, so với **dòng gần nhất**: giá trị giống → **không thêm dòng**, chỉ tăng cột **"Số lần tự động"** hoặc **"Số lần thủ công"** (tuỳ lần chạy); giá trị khác → **thêm dòng mới**, không đè dòng cũ. Áp dụng như nhau cho cron và thủ công. Chi tiết và ví dụ: [README gốc](../README.md#cách-hiểu-yêu-cầu-2); 9 case được kiểm thử trong `tests/test_exchange_rate.py` (`test_case1…9`). Chống bấm chồng: khoá trong web (trả 409) và `concurrency` trong workflow. |
+| 2 | Trong 1 ngày, so với **dòng gần nhất**: giá trị giống → **không thêm dòng**, chỉ tăng cột **"Số lần tự động"** hoặc **"Số lần thủ công"** (tuỳ lần chạy); giá trị khác → **thêm dòng mới**, không đè dòng cũ. Áp dụng như nhau cho cron và thủ công. Chi tiết: 9 case được kiểm thử trong `tests/test_exchange_rate.py` (`test_case1…9`). Chống bấm chồng: khoá trong web (trả 409) và `concurrency` trong workflow. |
 | 3 | Thử lại 3 lần (chờ 2s, 4s). Vẫn lỗi → ghi **thời gian + nội dung lỗi** vào tab **Lỗi**, web hiện ở thẻ *Lỗi gần đây*. Cron lỗi thì workflow báo đỏ và GitHub gửi email. |
 | 4 | `docs/USER_GUIDE.md` (1 trang: bật/tắt, xem kết quả, khi có lỗi). Nhân viên mở ngay trên web bằng nút **📖 Hướng dẫn**, không cần GitHub. |
 | 5 | `docs/AI_USAGE.md`. |
