@@ -42,9 +42,7 @@ git clone https://github.com/phuthao/ty-gia-usd-vnd.git
 cd ty-gia-usd-vnd\python-exam
 # chép file key .json vào thư mục ty-gia-usd-vnd\ (cạnh python-exam)
 Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\run_web.ps1          # lần 1: tự tạo .env rồi dừng → điền SHEET_ID
-notepad .env
-.\scripts\run_web.ps1          # lần 2: cài thư viện (1–2 phút) rồi mở web
+.\scripts\run_web.ps1          # tự tạo .env (Sheet đang dùng), cài thư viện lần đầu (1–2 phút) rồi mở web
 ```
 Mở http://localhost:8000. Chi tiết từng bước ở dưới.
 
@@ -98,13 +96,10 @@ Windows mặc định chặn file `.ps1`. Chọn 1 trong 2:
   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
   ```
 
-#### 3.5. Điền cấu hình `.env`
-1. Tạo file `.env` từ file mẫu (hoặc cứ chạy `.\scripts\run_web.ps1`: thấy chưa có `.env` thì script tự tạo, báo *"Đã tạo file .env…"* rồi **dừng** để bạn điền):
-   ```powershell
-   Copy-Item .env.example .env
-   notepad .env
-   ```
-2. Điền các dòng sau rồi **lưu file**:
+#### 3.5. Cấu hình `.env`
+`.env.example` đã điền sẵn **Google Sheet đang sử dụng** và đường dẫn file key như mục 3.3. Lần đầu chạy `.\scripts\run_web.ps1`, script tự tạo `.env` từ file mẫu rồi **chạy luôn**, không cần sửa gì.
+
+Chỉ sửa khi cần (`notepad .env`, lưu, rồi chạy lại `run_web.ps1`):
 
    | Dòng | Điền gì |
    |---|---|
@@ -173,7 +168,7 @@ Chỉ gọi API tỷ giá, không ghi Sheet (kiểm tra máy có mạng tới ng
 |---|---|
 | `running scripts is disabled on this system` | Làm mục 3.4 |
 | `python` không chạy được / mở Microsoft Store | Làm lại mục 3.1, nhớ tick *Add python.exe to PATH* và tắt App execution aliases |
-| `Đã tạo file .env …` | Bình thường ở lần chạy đầu. Mở `.env`, điền `SHEET_ID` (mục 3.5) rồi chạy lại |
+| `Đã tạo file .env …` | Bình thường ở lần chạy đầu (tạo từ `.env.example`, dùng Sheet đang sử dụng). Không cần làm gì |
 | `File .env chưa có SHEET_ID` | Điền `SHEET_ID` trong `.env` rồi chạy lại |
 | `Không tìm thấy file key: …` | File key chưa đặt đúng chỗ (mục 3.3) hoặc sai `GOOGLE_CREDENTIALS_FILE` trong `.env` |
 | `.venv\Scripts\python … is not recognized` | Source bản cũ: chạy `git pull` rồi chạy lại. Script mới sẽ báo đúng lỗi phía trước |
