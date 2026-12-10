@@ -7,6 +7,7 @@
 # Vẫn tôn trọng công tắc Bật/Tắt trên web (đang Tắt thì bỏ qua, không ghi).
 param([string]$Gio = "08:00")
 . "$PSScriptRoot\_setup.ps1"
+if (-not $SetupOK) { exit 1 }   # thiếu .env / SHEET_ID / key, hoặc cài thư viện lỗi
 
 if ($Gio -eq "ngay") {
     .\.venv\Scripts\python exchange_rate.py
