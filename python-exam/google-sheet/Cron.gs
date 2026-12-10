@@ -1,5 +1,5 @@
 /**
- * LỊCH TỰ ĐỘNG cho bản deploy: cứ 5 phút gọi GitHub Actions chạy exchange_rate.py.
+ * LỊCH TỰ ĐỘNG cho bản deploy: mỗi ngày 1 lần (khoảng 08:00 giờ VN) gọi GitHub Actions chạy exchange_rate.py.
  * Dán vào Google Sheet: Tiện ích mở rộng → Apps Script (cùng dự án với Menu.gs).
  *
  * Vì sao dùng Apps Script: lịch cron của GitHub hay trễ / bỏ lượt, còn trigger của Apps Script chạy đều.
@@ -15,13 +15,16 @@
 const GH_REPO = 'phuthao/ty-gia-usd-vnd';   // chủ/tên repo
 const GH_WORKFLOW = 'exchange-rate.yml';     // file trong .github/workflows
 const GH_NHANH = 'main';
-const LICH_PHUT = 5;                         // Apps Script chỉ nhận 1, 5, 10, 15 hoặc 30
+const GIO_CHAY = 8;                          // giờ chạy mỗi ngày (0–23, giờ VN). Google chạy lệch ±15 phút
+const MUI_GIO = 'Asia/Ho_Chi_Minh';
 
 function caiDatLich() {
   goLich();                                  // xoá lịch cũ để không bị chạy đôi
-  ScriptApp.newTrigger('goiGithub').timeBased().everyMinutes(LICH_PHUT).create();
-  goiGithub();                               // chạy thử ngay 1 lần: lỗi token/repo thì báo luôn
-  console.log(`Đã cài lịch: mỗi ${LICH_PHUT} phút gọi GitHub Actions (${GH_REPO}).`);
+  ScriptApp.newTrigger('goiGithub').timeBased()
+    .everyDays(1).atHour(GIO_CHAY).nearMinute(0).inTimezone(MUI_GIO)   // ← lịch: mỗi ngày lúc GIO_CHAY giờ
+    .create();
+  console.log(`Đã cài lịch: mỗi ngày khoảng ${GIO_CHAY}:00 (giờ VN) gọi GitHub Actions (${GH_REPO}).`);
+  console.log('Muốn thử ngay: chọn hàm goiGithub → Chạy (sẽ tính 1 lần Tự động).');
 }
 
 function goLich() {
@@ -33,10 +36,10 @@ function goLich() {
 
 function xemLich() {
   const n = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'goiGithub').length;
-  console.log(n ? `Đang có lịch: mỗi ${LICH_PHUT} phút.` : 'Chưa cài lịch (chạy caiDatLich).');
+  console.log(n ? `Đang có lịch: mỗi ngày khoảng ${GIO_CHAY}:00 (giờ VN).` : 'Chưa cài lịch (chạy caiDatLich).');
 }
 
-/** Trigger gọi hàm này mỗi LICH_PHUT phút. Lỗi thì ném ra để Apps Script gửi email báo lỗi. */
+/** Trigger gọi hàm này mỗi ngày lúc GIO_CHAY giờ. Lỗi thì ném ra để Apps Script gửi email báo lỗi. */
 function goiGithub() {
   const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('Thiếu GITHUB_TOKEN trong Cài đặt dự án → Thuộc tính tập lệnh.');

@@ -8,7 +8,7 @@ Web UI cho công cụ tỷ giá – Google Sheet làm database.
   GET  /healthz          kiểm tra sống (Render dùng)
 
 Biến môi trường: GOOGLE_CREDENTIALS hoặc GOOGLE_CREDENTIALS_FILE, SHEET_ID
-                 CRON_PHUT (chạy local): >0 thì web tự chạy lịch "Tự động" mỗi N phút ngay khi khởi động
+                 CRON_GIO=08:00 / CRON_PHUT=5 (chạy local): web tự chạy lịch "Tự động" mỗi ngày / mỗi N phút
 
 Chạy local:  cd python-exam && uvicorn web.app:app --reload --port 8000
 """
@@ -42,25 +42,32 @@ def chay_lich_1_lan() -> dict:
         return exchange_rate.dong_bo(sheet(), force=False)
 
 
-def _vong_lap_lich(phut: int) -> None:
+def _vong_lap_lich(phut: int, gio: str | None) -> None:
+    """Chạy nền: mỗi `phut` phút (chạy ngay lần đầu), hoặc mỗi ngày lúc `gio` (chờ tới giờ mới chạy)."""
     while not _dung_lich.is_set():
+        if gio:
+            toi = exchange_rate.lan_chay_toi(exchange_rate.now_vn(), gio)
+            print(f"Lịch tự động: lần chạy tới {toi:%H:%M %d/%m/%Y} (giờ VN).", flush=True)
+            if _dung_lich.wait((toi - exchange_rate.now_vn()).total_seconds()):
+                return
         try:
             kq = chay_lich_1_lan()
-            print(f"[{exchange_rate.now_vn():%d/%m %H:%M:%S}] Lịch {phut} phút: "
+            print(f"[{exchange_rate.now_vn():%d/%m %H:%M:%S}] Lịch {exchange_rate.LICH_CHAY}: "
                   f"{kq['ket_qua']} – {kq.get('thong_bao', '')}", flush=True)
         except Exception as e:
-            print(f"[{exchange_rate.now_vn():%d/%m %H:%M:%S}] Lịch {phut} phút lỗi: {e}", flush=True)
-        _dung_lich.wait(phut * 60)
+            print(f"[{exchange_rate.now_vn():%d/%m %H:%M:%S}] Lịch tự động lỗi: {e}", flush=True)
+        if phut and _dung_lich.wait(phut * 60):
+            return
 
 
 @asynccontextmanager
 async def _vong_doi(app):
-    """Khởi động web: nếu có CRON_PHUT thì bật luôn lịch chạy nền; tắt web là lịch dừng theo."""
-    phut = exchange_rate.CRON_PHUT
-    if phut:
+    """Khởi động web: có CRON_GIO / CRON_PHUT thì bật luôn lịch chạy nền; tắt web là lịch dừng theo."""
+    phut, gio = exchange_rate.CRON_PHUT, exchange_rate.CRON_GIO
+    if phut or gio:
         _dung_lich.clear()
-        threading.Thread(target=_vong_lap_lich, args=(phut,), daemon=True, name="lich-ty-gia").start()
-        print(f"Đã bật lịch tự động: mỗi {phut} phút (CRON_PHUT={phut}).", flush=True)
+        threading.Thread(target=_vong_lap_lich, args=(phut, gio), daemon=True, name="lich-ty-gia").start()
+        print(f"Đã bật lịch tự động: {exchange_rate.LICH_CHAY}.", flush=True)
     yield
     _dung_lich.set()
 

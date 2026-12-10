@@ -10,7 +10,6 @@ Biến môi trường:
   GOOGLE_CREDENTIALS_FILE  (chạy local) đường dẫn tới file key JSON, dùng thay cho GOOGLE_CREDENTIALS
 
 Chỉ gọi API, không ghi Sheet:         python exchange_rate.py --dry-run
-Chạy ở máy, mỗi 5 phút:              python exchange_rate.py --every 5
 Chạy ở máy, mỗi ngày lúc 08:00 (VN):  python exchange_rate.py --daily
 """
 import argparse
@@ -36,7 +35,7 @@ HEADERS_ERROR = ["Thời gian", "Nội dung lỗi"]
 # Trạng thái BẬT/TẮT/TẠM DỪNG do menu (Menu.gs) lưu trong developer metadata của Sheet
 META_KEY = "tygia_trang_thai"
 
-# Lịch chạy bản deploy: Apps Script (google-sheet/Cron.gs, LICH_PHUT = 5) gọi GitHub Actions mỗi 5 phút.
+# Lịch chạy bản deploy: Apps Script (google-sheet/Cron.gs, GIO_CHAY = 8) gọi GitHub Actions mỗi ngày ~08:00 VN.
 # Cùng giá trị trong ngày thì không thêm dòng, chỉ tăng "Số lần tự động"/"Số lần thủ công" (yêu cầu 2).
 PHUT_CHAY = 5          # --every mặc định (chạy ở máy)
 GIO_CHAY = "08:00"     # --daily mặc định (chạy ở máy, nếu muốn 1 lần/ngày)
@@ -48,9 +47,22 @@ def _so_phut(ten: str) -> int:
         return 0
 
 
-# Chạy local: web (run_web.ps1) tự chạy lịch mỗi CRON_PHUT phút. 0 / không đặt = tắt (Render, GitHub).
+def _gio(ten: str) -> str | None:
+    """Biến môi trường dạng HH:MM (vd "08:00") → "08:00"; sai / trống → None."""
+    try:
+        return datetime.strptime(os.getenv(ten, "").strip(), "%H:%M").strftime("%H:%M")
+    except ValueError:
+        return None
+
+
+# Chạy local: web (run_web.ps1) tự chạy lịch. Không đặt = tắt (Render, GitHub).
+#   CRON_GIO=08:00 → mỗi ngày lúc 08:00 (giờ VN)      CRON_PHUT=5 → mỗi 5 phút (ưu tiên nếu đặt cả 2)
 CRON_PHUT = _so_phut("CRON_PHUT")
-LICH_CHAY = os.getenv("LICH_CHAY") or (f"mỗi {CRON_PHUT} phút" if CRON_PHUT else "mỗi 5 phút")   # chữ hiện trên web, cạnh công tắc
+CRON_GIO = None if CRON_PHUT else _gio("CRON_GIO")
+LICH_CHAY = os.getenv("LICH_CHAY") or (
+    f"mỗi {CRON_PHUT} phút" if CRON_PHUT
+    else f"mỗi ngày lúc {int(CRON_GIO[:2])}:{CRON_GIO[3:]}" if CRON_GIO
+    else "mỗi ngày lúc 8:00")   # chữ hiện trên web, cạnh công tắc
 
 
 def now_vn() -> datetime:

@@ -119,3 +119,9 @@ def test_cron_phut_doc_tu_bien_moi_truong(monkeypatch):
     for gia_tri, mong_doi in (("5", 5), ("0", 0), ("", 0), ("abc", 0), ("-3", 0)):
         monkeypatch.setenv("CRON_PHUT", gia_tri)
         assert exchange_rate._so_phut("CRON_PHUT") == mong_doi
+
+
+def test_cron_gio_doc_tu_bien_moi_truong(monkeypatch):
+    for gia_tri, mong_doi in (("08:00", "08:00"), ("8:05", "08:05"), ("", None), ("25:00", None), ("abc", None)):
+        monkeypatch.setenv("CRON_GIO", gia_tri)
+        assert exchange_rate._gio("CRON_GIO") == mong_doi

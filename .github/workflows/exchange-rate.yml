@@ -1,7 +1,7 @@
 name: Tỷ giá USD-VND hằng ngày
 run-name: ${{ inputs.kieu == 'tu_dong' && '⏰ Tự động (Apps Script)' || '👆 Thủ công' }}
 
-# Lịch 5 phút do Apps Script giữ (python-exam/google-sheet/Cron.gs): trigger của Apps Script
+# Lịch mỗi ngày ~08:00 VN do Apps Script giữ (python-exam/google-sheet/Cron.gs): trigger của Apps Script
 # gọi "Run workflow" kèm kieu = tu_dong. Không dùng "schedule" của GitHub vì hay trễ / bỏ lượt,
 # và để không bị chạy đôi (đếm trùng "Số lần tự động").
 on:

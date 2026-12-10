@@ -5,7 +5,7 @@ Sơ đồ hoạt động, cây thư mục và "muốn sửa gì thì mở file n
 ## Đáp ứng yêu cầu
 | # | Cách làm |
 |---|---|
-| 1 | Trigger **Apps Script** mỗi 5 phút (`google-sheet/Cron.gs`) gọi **GitHub Actions** chạy `exchange_rate.py` (kiểu *Tự động*), chạy kể cả khi không ai mở web. Không dùng cron của GitHub vì hay trễ / bỏ lượt. Chạy ở máy: web tự chạy lịch theo `CRON_PHUT` trong `.env`. |
+| 1 | Trigger **Apps Script** mỗi ngày ~08:00 giờ VN (`google-sheet/Cron.gs`) gọi **GitHub Actions** chạy `exchange_rate.py` (kiểu *Tự động*), chạy kể cả khi không ai mở web. Không dùng cron của GitHub vì hay trễ / bỏ lượt. Chạy ở máy: web tự chạy lịch theo `CRON_GIO=08:00` trong `.env`. |
 | 2 | Trong 1 ngày, so với **dòng gần nhất**: giá trị giống → **không thêm dòng**, chỉ tăng cột **"Số lần tự động"** hoặc **"Số lần thủ công"** (tuỳ lần chạy); giá trị khác → **thêm dòng mới**, không đè dòng cũ. Áp dụng như nhau cho cron và thủ công. Chi tiết và ví dụ: [README gốc](../README.md#cách-hiểu-yêu-cầu-2); 9 case được kiểm thử trong `tests/test_exchange_rate.py` (`test_case1…9`). Chống bấm chồng: khoá trong web (trả 409) và `concurrency` trong workflow. |
 | 3 | Thử lại 3 lần (chờ 2s, 4s). Vẫn lỗi → ghi **thời gian + nội dung lỗi** vào tab **Lỗi**, web hiện ở thẻ *Lỗi gần đây*. Cron lỗi thì workflow báo đỏ và GitHub gửi email. |
 | 4 | `docs/USER_GUIDE.md` (1 trang: bật/tắt, xem kết quả, khi có lỗi). Nhân viên mở ngay trên web bằng nút **📖 Hướng dẫn**, không cần GitHub. |
@@ -81,8 +81,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
    |---|---|
    | `GOOGLE_CREDENTIALS_FILE=` | Đường dẫn tới file key, tính từ thư mục `python-exam`. Vd `../ten-file-key.json` |
    | `SHEET_ID=` | ID của Sheet (Bước 2) |
-   | `CRON_PHUT=` | Lịch tự động khi chạy web ở máy: `5` = mỗi 5 phút. `0` = tắt. **Không** đặt trên Render |
-   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định theo `CRON_PHUT`, vd `mỗi 5 phút` |
+   | `CRON_GIO=` | Lịch tự động khi chạy web ở máy: `08:00` = mỗi ngày lúc 08:00. Bỏ trống = tắt. **Không** đặt trên Render |
+   | `CRON_PHUT=` | *(Tuỳ chọn)* chạy mỗi N phút thay cho `CRON_GIO`, vd `5` (để thử nhanh) |
+   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định theo lịch ở trên, vd `mỗi ngày lúc 8:00` |
 
 `.env` và file key đã được `.gitignore` chặn, nên **không bị đưa lên GitHub**.
 
@@ -93,15 +94,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
 - Lần đầu mất 1–2 phút: script tự tạo môi trường `.venv` và cài thư viện. Những lần sau chạy ngay.
 - Thấy dòng `Mở trình duyệt: http://localhost:8000` thì mở http://localhost:8000.
 - Kiểm tra: bấm **🔄 Đồng bộ ngay** rồi mở Sheet. Có dòng mới (hoặc web báo *"Tỷ giá không thay đổi"*) là đúng.
-- **Lịch tự động bật luôn cùng web** theo `CRON_PHUT` trong `.env`: cửa sổ in *"Đã bật lịch tự động: mỗi 5 phút"*, chạy ngay 1 lần rồi cứ 5 phút chạy lại (ghi kiểu *Tự động*, tôn trọng công tắc Bật/Tắt). Muốn đổi thì sửa `CRON_PHUT` rồi chạy lại `run_web.ps1`.
+- **Lịch tự động bật luôn cùng web** theo `CRON_GIO` trong `.env`: cửa sổ in *"Đã bật lịch tự động: mỗi ngày lúc 8:00"* và *"lần chạy tới …"*, đến giờ thì tự chạy (đếm vào *Số lần tự động*, tôn trọng công tắc Bật/Tắt). Muốn đổi thì sửa `CRON_GIO` (hoặc `CRON_PHUT`) rồi chạy lại `run_web.ps1`.
 - Dừng: quay lại cửa sổ PowerShell, bấm **Ctrl+C** (web và lịch cùng dừng).
 
 #### 3.6. Chạy lịch riêng, không cần web (tuỳ chọn)
-Chỉ dùng khi **không** mở web mà vẫn muốn tự ghi Sheet (đang chạy web với `CRON_PHUT` thì **không** chạy thêm cái này, kẻo đếm trùng). Mở PowerShell và gõ:
+Chỉ dùng khi **không** mở web mà vẫn muốn tự ghi Sheet (đang chạy web có `CRON_GIO` / `CRON_PHUT` thì **không** chạy thêm cái này, kẻo đếm trùng). Mở PowerShell và gõ:
 ```powershell
-.\scripts\run_scheduler.ps1            # mỗi 5 phút, giống GitHub
+.\scripts\run_scheduler.ps1            # mỗi ngày lúc 08:00 (giờ VN), giống bản deploy
+.\scripts\run_scheduler.ps1 09:30      # mỗi ngày lúc 09:30
 .\scripts\run_scheduler.ps1 10         # mỗi 10 phút
-.\scripts\run_scheduler.ps1 09:30      # mỗi ngày lúc 09:30 (giờ VN)
 .\scripts\run_scheduler.ps1 ngay       # chạy đúng 1 lần ngay bây giờ rồi thoát
 ```
 - Script in ra *"Lần chạy tới: …"* rồi chờ tới giờ đó mới chạy. Chạy xong tự hẹn lần kế tiếp.
@@ -114,7 +115,7 @@ Chỉ dùng khi **không** mở web mà vẫn muốn tự ghi Sheet (đang chạ
 ```powershell
 .\scripts\run_tests.ps1
 ```
-Thấy `52 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `50 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
+Thấy `53 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `51 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
 
 #### 3.8. Thử gọi API (tuỳ chọn)
 ```powershell
@@ -144,19 +145,20 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
 3. Vào tab **Actions** → chọn **Tỷ giá USD-VND hằng ngày** → **Run workflow**. Đợi khoảng 1 phút: thấy dấu ✅ xanh và Sheet có dữ liệu là xong.
 4. Lần chạy này ghi **Thủ công** (bấm tay). Lịch tự động cài ở **Bước 4b**. Workflow **Kiểm thử (pytest)** tự chạy mỗi lần push.
 
-### Bước 4b – Cài lịch tự động 5 phút (Apps Script gọi GitHub Actions)
+### Bước 4b – Cài lịch tự động mỗi ngày (Apps Script gọi GitHub Actions)
 1. **Tạo token GitHub**: GitHub → ảnh đại diện → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
    - *Repository access*: **Only select repositories** → chọn repo này.
    - *Permissions → Repository permissions → Actions*: **Read and write**.
    - Đặt hạn dùng (vd 1 năm) → **Generate token** → copy token (chỉ hiện 1 lần).
 2. Mở Google Sheet → **Tiện ích mở rộng → Apps Script**. Tạo file `Cron.gs`, dán nội dung file `google-sheet/Cron.gs`. Sửa `GH_REPO` nếu repo khác tên.
 3. **Cài đặt dự án** (biểu tượng ⚙️) → **Thuộc tính tập lệnh → Thêm thuộc tính**: `GITHUB_TOKEN` = token vừa copy → **Lưu**.
-4. Quay lại trình soạn thảo → chọn hàm **`caiDatLich`** → **Chạy** → cấp quyền. Nhật ký báo *"Đã cài lịch…"* là xong.
-5. Kiểm tra: tab **Actions** trên GitHub có lần chạy tên **⏰ Tự động (Apps Script)**; trong Sheet cột **Số lần tự động** tăng.
+4. Quay lại trình soạn thảo → chọn hàm **`caiDatLich`** → **Chạy** → cấp quyền. Nhật ký báo *"Đã cài lịch: mỗi ngày khoảng 8:00…"* là xong. Mục ⏰ **Trình kích hoạt** có dòng `goiGithub` – *Bộ hẹn giờ theo ngày, 8h–9h*.
+5. Thử ngay (tuỳ chọn): chọn hàm **`goiGithub`** → **Chạy**. Tab **Actions** trên GitHub có lần chạy **⏰ Tự động (Apps Script)**; trong Sheet cột **Số lần tự động** tăng 1.
 
 - Gỡ lịch: chạy hàm `goLich`. Xem có lịch chưa: chạy `xemLich`.
 - Token hết hạn → lịch báo lỗi (Google gửi email). Tạo token mới và sửa `GITHUB_TOKEN`.
-- Chỉ cài lịch **một nơi** (đừng vừa Apps Script vừa bật `CRON_PHUT` cho cùng Sheet), kẻo *Số lần tự động* bị đếm đôi.
+- Chỉ cài lịch **một nơi** (đừng vừa Apps Script vừa bật `CRON_GIO` / `CRON_PHUT` ở máy cho cùng Sheet), kẻo *Số lần tự động* bị đếm đôi.
+- Đổi giờ: sửa `GIO_CHAY` trong `Cron.gs` → chạy lại `caiDatLich`. Google chạy trong khoảng ±15 phút quanh giờ đặt.
 
 ### Bước 5 – Đưa web lên Render
 1. Vào https://render.com và đăng nhập bằng GitHub.
@@ -171,12 +173,12 @@ Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` 
 Về sau, mỗi lần push code lên GitHub thì Render tự cập nhật.
 
 ### Bước 6 – Đổi lịch chạy (chỉ khi cần)
-Mặc định hệ thống chạy **mỗi 5 phút**. Nguồn chỉ có số mới khoảng 1 lần/ngày (theo [tài liệu nhà cung cấp](https://www.exchangerate-api.com/docs/free)), nên phần lớn các lần chạy chỉ tăng *Số lần tự động*, không thêm dòng.
+Mặc định hệ thống chạy **mỗi ngày 1 lần, khoảng 08:00 giờ VN**. Nguồn có số mới khoảng 07:00 VN (theo [tài liệu nhà cung cấp](https://www.exchangerate-api.com/docs/free), mỗi ngày 1 lần), nên 08:00 lấy được tỷ giá của ngày.
 
-Muốn đổi, ví dụ sang mỗi 10 phút:
-1. Bản deploy: trong Apps Script sửa `LICH_PHUT = 10` (chỉ nhận 1, 5, 10, 15, 30) → chạy lại hàm `caiDatLich`.
-2. Chữ hiện trên web: đặt biến `LICH_CHAY=mỗi 10 phút` trên Render (hoặc sửa mặc định trong `exchange_rate.py`).
-3. Chạy ở máy: sửa `CRON_PHUT=10` trong `.env` rồi chạy lại `run_web.ps1`.
+Muốn đổi, ví dụ sang 09:00:
+1. Bản deploy: trong Apps Script sửa `GIO_CHAY = 9` → chạy lại hàm `caiDatLich`.
+2. Chữ hiện trên web: đặt biến `LICH_CHAY=mỗi ngày lúc 9:00` trên Render (hoặc sửa mặc định trong `exchange_rate.py`).
+3. Chạy ở máy: sửa `CRON_GIO=09:00` trong `.env` rồi chạy lại `run_web.ps1`.
 
 ## Bộ test tự động
 Test dùng **Google Sheet giả và API giả** trong bộ nhớ: không cần key, không cần mạng, không ghi gì vào Sheet thật.
@@ -232,6 +234,6 @@ Khi chạy trên máy: công tắc nằm trong **cùng Sheet**, nên bấm nút 
 | Rủi ro lộ key. | `.gitignore` chặn `*.json` và `.env`. Nếu lộ: xoá key trong Google Cloud, tạo key mới. |
 | Web **không có đăng nhập**: ai có link cũng xem và bấm được nút (kể cả Tắt). | Chỉ gửi link cho nhân viên nội bộ. Mọi lần chạy đều ghi vào Sheet nên dễ kiểm tra lại; không có thao tác nào xoá dữ liệu. |
 | Render free **ngủ** sau 15 phút, lần mở đầu chờ 30–50 giây. | Chỉ ảnh hưởng tốc độ mở trang. Lịch vẫn chạy bên Apps Script + GitHub. |
-| Cron của GitHub (`schedule`) **trễ rất lâu / bỏ lượt**, nhất là repo mới (thực tế: cả buổi sáng không chạy lần nào). | Bỏ `schedule`. Trigger **Apps Script** mỗi 5 phút gọi `workflow_dispatch` kèm `kieu=tu_dong` → đúng giờ, vẫn ghi *Tự động*. |
+| Cron của GitHub (`schedule`) **trễ rất lâu / bỏ lượt**, nhất là repo mới (thực tế: cả buổi sáng không chạy lần nào). | Bỏ `schedule`. Trigger **Apps Script** mỗi ngày ~08:00 gọi `workflow_dispatch` kèm `kieu=tu_dong` → đúng giờ, vẫn ghi *Tự động*. |
 | Apps Script cần **token GitHub**, token có hạn dùng. | Fine-grained token chỉ 1 repo, chỉ quyền Actions; lưu trong Thuộc tính tập lệnh, không nằm trong code. Hết hạn thì Google gửi email lỗi → tạo token mới. |
 | Không mở được Sheet thì không ghi được tab Lỗi. | Workflow báo đỏ + GitHub gửi email. Web hiện banner đỏ. |
