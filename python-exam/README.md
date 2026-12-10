@@ -36,104 +36,153 @@ Không cần tạo tab sẵn. Lần chạy đầu tiên sẽ tự tạo và đ�
 
 ### Bước 3 – Cài source và chạy trên máy (Windows)
 
+**Tóm tắt** (máy đã có Python, đã có file key và Sheet ID):
+```powershell
+git clone https://github.com/phuthao/ty-gia-usd-vnd.git
+cd ty-gia-usd-vnd\python-exam
+# chép file key .json vào thư mục ty-gia-usd-vnd\ (cạnh python-exam)
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\run_web.ps1          # lần 1: tự tạo .env rồi dừng → điền SHEET_ID
+notepad .env
+.\scripts\run_web.ps1          # lần 2: cài thư viện (1–2 phút) rồi mở web
+```
+Mở http://localhost:8000. Chi tiết từng bước ở dưới.
+
 #### 3.1. Cài phần mềm (một lần)
 1. Cài **Python 3.12** từ https://www.python.org/downloads/. Ở màn hình cài đặt đầu tiên, **tick ô "Add python.exe to PATH"** rồi bấm *Install Now*.
-2. Mở **PowerShell** mới, gõ `python --version`. Thấy `Python 3.12.x` là được.
+2. Mở **PowerShell** mới, gõ `python --version`. Thấy `Python 3.12.x` (hoặc mới hơn) là được.
    *Nếu Microsoft Store tự mở ra: vào **Settings → Apps → Advanced app settings → App execution aliases**, tắt 2 mục `python.exe` / `python3.exe`, rồi mở lại PowerShell.*
 3. *(Tuỳ chọn)* Cài **Git** từ https://git-scm.com nếu muốn lấy source bằng `git clone`.
+4. *(Tuỳ chọn)* Cài **Node.js** từ https://nodejs.org nếu muốn chạy đủ 2 test biểu đồ. Không cài thì web vẫn chạy bình thường.
 
 #### 3.2. Lấy source về máy
 - **Cách A – dùng Git:**
   ```powershell
-  git clone <link repo GitHub>
-  cd <tên-thư-mục-repo>\python-exam
+  cd $HOME\Desktop
+  git clone https://github.com/phuthao/ty-gia-usd-vnd.git
+  cd ty-gia-usd-vnd\python-exam
   ```
-- **Cách B – file zip:**
-  1. Giải nén file zip ra một thư mục, ví dụ `D:\ty-gia`.
+- **Cách B – file zip** (trên GitHub bấm **Code → Download ZIP**):
+  1. Giải nén ra một thư mục, ví dụ `D:\ty-gia-usd-vnd`.
   2. Mở PowerShell rồi chạy:
      ```powershell
-     cd D:\ty-gia\python-exam
+     cd D:\ty-gia-usd-vnd\python-exam
      Get-ChildItem -Recurse | Unblock-File   # gỡ chặn file tải từ Internet
      ```
 
 **Từ đây trở đi, mọi lệnh đều gõ trong thư mục `python-exam`.**
 
-#### 3.3. Cho phép PowerShell chạy script (một lần)
-Windows mặc định chặn file `.ps1`. Chạy lệnh sau một lần:
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-Gõ `Y` khi được hỏi. *Nếu không muốn đổi cài đặt máy, có thể chạy từng script theo cách này:*
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run_web.ps1
-```
+**Cập nhật code mới về sau:** `git pull` (cách A) hoặc tải lại zip (cách B). File `.env` và file key **không bị ghi đè**.
 
-#### 3.4. Điền cấu hình `.env`
-1. Chép file key JSON ở Bước 1 vào thư mục dự án, ví dụ đặt cạnh thư mục `python-exam`.
-2. Tạo file `.env` từ file mẫu:
+#### 3.3. Đặt file key
+File key **không có trên GitHub** (bí mật). Lấy file `.json` ở Bước 1 (hoặc xin IT) rồi chép vào **thư mục gốc của repo**:
+```
+ty-gia-usd-vnd\
+├── ty-gia-usd-vnd-xxxxxxxx.json   ← file key đặt ở đây
+├── README.md
+└── python-exam\
+    ├── .env                       ← tạo ở mục 3.5
+    ├── .env.example
+    └── scripts\run_web.ps1
+```
+Đặt chỗ khác cũng được, chỉ cần sửa đường dẫn `GOOGLE_CREDENTIALS_FILE` trong `.env` cho đúng.
+
+#### 3.4. Cho phép PowerShell chạy script
+Windows mặc định chặn file `.ps1`. Chọn 1 trong 2:
+- **Chỉ cho cửa sổ PowerShell đang mở** (đóng cửa sổ là hết, phải gõ lại lần sau):
+  ```powershell
+  Set-ExecutionPolicy -Scope Process Bypass
+  ```
+- **Cho luôn tài khoản Windows này** (gõ một lần, bấm `Y` khi được hỏi):
+  ```powershell
+  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+  ```
+
+#### 3.5. Điền cấu hình `.env`
+1. Tạo file `.env` từ file mẫu (hoặc cứ chạy `.\scripts\run_web.ps1`: thấy chưa có `.env` thì script tự tạo, báo *"Đã tạo file .env…"* rồi **dừng** để bạn điền):
    ```powershell
    Copy-Item .env.example .env
    notepad .env
    ```
-3. Điền các dòng sau rồi lưu file:
+2. Điền các dòng sau rồi **lưu file**:
 
    | Dòng | Điền gì |
    |---|---|
-   | `GOOGLE_CREDENTIALS_FILE=` | Đường dẫn tới file key, tính từ thư mục `python-exam`. Vd `../ten-file-key.json` |
-   | `SHEET_ID=` | ID của Sheet (Bước 2) |
-   | `CRON_GIO=` | Lịch tự động khi chạy web ở máy: `08:00` = mỗi ngày lúc 08:00. Bỏ trống = tắt. **Không** đặt trên Render |
-   | `CRON_PHUT=` | *(Tuỳ chọn)* chạy mỗi N phút thay cho `CRON_GIO`, vd `5` (để thử nhanh) |
-   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định theo lịch ở trên, vd `mỗi ngày lúc 8:00` |
+   | `GOOGLE_CREDENTIALS_FILE=` | Đường dẫn tới file key, tính từ thư mục `python-exam`. Đặt như mục 3.3 thì là `../ten-file-key.json` |
+   | `SHEET_ID=` | ID của Sheet: đoạn giữa `/d/` và `/edit` trong link Sheet (Bước 2) |
+   | `CRON_GIO=` | Lịch tự động khi chạy web ở máy: `08:00` = mỗi ngày lúc 08:00 giờ VN. **Bỏ trống = tắt** |
+   | `CRON_PHUT=` | *(Tuỳ chọn)* chạy mỗi N phút thay cho `CRON_GIO`, vd `1` để thử nhanh |
+   | `LICH_CHAY=` | *(Tuỳ chọn)* chữ mô tả lịch hiện trên web. Mặc định tự lấy theo lịch ở trên |
+
+   > ⚠️ Nếu bản deploy đã cài lịch **Apps Script** (Bước 4b) cho **cùng Sheet**, để `CRON_GIO` **trống**. Bật cả hai thì mỗi ngày *Số lần tự động* bị cộng 2.
 
 `.env` và file key đã được `.gitignore` chặn, nên **không bị đưa lên GitHub**.
 
-#### 3.5. Chạy web
+#### 3.6. Chạy web
 ```powershell
 .\scripts\run_web.ps1
 ```
-- Lần đầu mất 1–2 phút: script tự tạo môi trường `.venv` và cài thư viện. Những lần sau chạy ngay.
-- Thấy dòng `Mở trình duyệt: http://localhost:8000` thì mở http://localhost:8000.
-- Kiểm tra: bấm **🔄 Đồng bộ ngay** rồi mở Sheet. Có dòng mới (hoặc web báo *"Tỷ giá không thay đổi"*) là đúng.
-- **Lịch tự động bật luôn cùng web** theo `CRON_GIO` trong `.env`: cửa sổ in *"Đã bật lịch tự động: mỗi ngày lúc 8:00"* và *"lần chạy tới …"*, đến giờ thì tự chạy (đếm vào *Số lần tự động*, tôn trọng công tắc Bật/Tắt). Muốn đổi thì sửa `CRON_GIO` (hoặc `CRON_PHUT`) rồi chạy lại `run_web.ps1`.
-- Dừng: quay lại cửa sổ PowerShell, bấm **Ctrl+C** (web và lịch cùng dừng).
+Script tự làm theo thứ tự, thiếu gì thì **dừng và báo rõ** (xem mục 3.10):
+1. Kiểm tra `.env`, `SHEET_ID`, file key.
+2. **Lần đầu:** tạo môi trường `.venv` và cài thư viện (*"Lần đầu: tạo môi trường .venv và cài thư viện (1-2 phút)..."*). Những lần sau bỏ qua bước này.
+3. Bật web, in dòng `Mở trình duyệt: http://localhost:8000`.
+4. Nếu `.env` có `CRON_GIO` / `CRON_PHUT`: in *"Đã bật lịch tự động: …"* và *"Lịch tự động: lần chạy tới …"*.
 
-#### 3.6. Chạy lịch riêng, không cần web (tuỳ chọn)
-Chỉ dùng khi **không** mở web mà vẫn muốn tự ghi Sheet (đang chạy web có `CRON_GIO` / `CRON_PHUT` thì **không** chạy thêm cái này, kẻo đếm trùng). Mở PowerShell và gõ:
+Mở http://localhost:8000:
+- Thấy tỷ giá, biểu đồ, bảng lịch sử là chạy được.
+- Bấm **🔄 Đồng bộ ngay** → mở Sheet: có dòng mới, hoặc web báo *"Tỷ giá không thay đổi"* và *Số lần thủ công* tăng 1, là đúng.
+- **Dừng:** quay lại cửa sổ PowerShell, bấm **Ctrl+C** (web và lịch cùng dừng). Cửa sổ phải **để mở** thì web và lịch mới chạy.
+
+#### 3.7. Thử lịch tự động ngay (không phải đợi tới 08:00)
+- **Chạy 1 lần vào phút sắp tới:** bây giờ là 11:40 thì đặt `CRON_GIO=11:42` trong `.env` → **Ctrl+C** → chạy lại `.\scripts\run_web.ps1`. Đến 11:42 cửa sổ in:
+  ```
+  [10/12 11:42:00] Lịch mỗi ngày lúc 11:42: KHONG_DOI – … tự động X, thủ công Y …
+  Lịch tự động: lần chạy tới 11:42 11/12/2026 (giờ VN).
+  ```
+- **Chạy lặp liên tục:** đặt `CRON_PHUT=1` → chạy lại `run_web.ps1`. Web chạy **ngay 1 lần**, rồi cứ 1 phút chạy lại.
+- Kiểm tra trên web hoặc Sheet: cột **Số lần tự động** của dòng hôm nay tăng.
+- **Thử xong:** xoá `CRON_PHUT`, đặt lại `CRON_GIO` (trống nếu đã có Apps Script, xem cảnh báo ở mục 3.5), rồi chạy lại `run_web.ps1`.
+
+Sửa `.env` xong **phải Ctrl+C và chạy lại `run_web.ps1`** thì giá trị mới mới có tác dụng.
+
+#### 3.8. Chạy lịch riêng, không cần web (tuỳ chọn)
+Chỉ dùng khi **không** mở web mà vẫn muốn tự ghi Sheet (đang chạy web có `CRON_GIO` / `CRON_PHUT` thì **không** chạy thêm cái này, kẻo đếm trùng):
 ```powershell
 .\scripts\run_scheduler.ps1            # mỗi ngày lúc 08:00 (giờ VN), giống bản deploy
 .\scripts\run_scheduler.ps1 09:30      # mỗi ngày lúc 09:30
 .\scripts\run_scheduler.ps1 10         # mỗi 10 phút
 .\scripts\run_scheduler.ps1 ngay       # chạy đúng 1 lần ngay bây giờ rồi thoát
 ```
-- Script in ra *"Lần chạy tới: …"* rồi chờ tới giờ đó mới chạy. Chạy xong tự hẹn lần kế tiếp.
-- Mỗi lần chạy in ra kết quả: thêm dòng mới, *"không thêm dòng trùng"*, *"bỏ qua"* (khi công tắc đang Tắt), hoặc lỗi.
-- Script vẫn tôn trọng công tắc **Bật/Tắt** trên web: đang Tắt thì bỏ qua, không ghi gì.
-- Nếu đổi lịch, sửa `LICH_CHAY` trong `.env` cho khớp (vd `LICH_CHAY=mỗi 10 phút`), rồi chạy lại `run_web.ps1` để chữ trên web đổi theo.
-- Dừng: bấm **Ctrl+C**. Đóng cửa sổ hoặc tắt máy cũng làm lịch dừng.
+- Script in *"Lần chạy tới: …"* rồi chờ tới giờ đó mới chạy. Chạy xong tự hẹn lần kế tiếp.
+- Mỗi lần chạy in kết quả: thêm dòng mới, *"không thêm dòng"*, *"bỏ qua"* (công tắc đang Tắt), hoặc lỗi.
+- Dừng: **Ctrl+C**. Đóng cửa sổ hoặc tắt máy cũng làm lịch dừng.
 
-#### 3.7. Chạy bộ test
+#### 3.9. Chạy bộ test
 ```powershell
 .\scripts\run_tests.ps1
 ```
-Thấy `53 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `51 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
+Thấy `53 passed` là đạt (máy không có Node.js thì 2 test biểu đồ bị bỏ qua — `51 passed, 2 skipped`). Test dùng Sheet giả nên **không cần `.env`, không cần file key** và không ghi gì vào Sheet thật. Chi tiết ở mục [Bộ test tự động](#bộ-test-tự-động).
 
-#### 3.8. Thử gọi API (tuỳ chọn)
+Chỉ gọi API tỷ giá, không ghi Sheet (kiểm tra máy có mạng tới nguồn không):
 ```powershell
 .\.venv\Scripts\python exchange_rate.py --dry-run
 ```
-Lệnh này chỉ gọi API và in tỷ giá ra màn hình, không cần `.env` và không ghi gì vào Sheet. Dùng để kiểm tra máy có kết nối được nguồn tỷ giá hay không.
 
-#### 3.9. Lỗi thường gặp
+#### 3.10. Lỗi thường gặp
 | Thông báo | Cách xử lý |
 |---|---|
-| `running scripts is disabled on this system` | Làm mục 3.3 |
+| `running scripts is disabled on this system` | Làm mục 3.4 |
 | `python` không chạy được / mở Microsoft Store | Làm lại mục 3.1, nhớ tick *Add python.exe to PATH* và tắt App execution aliases |
-| `Đã tạo file .env …` hoặc `File .env chưa có SHEET_ID` | Mở `.env`, điền đủ rồi chạy lại (mục 3.4) |
-| `Không tìm thấy file key` | Sửa `GOOGLE_CREDENTIALS_FILE` trong `.env` cho đúng đường dẫn |
-| `403` / `The caller does not have permission` | Chưa chia sẻ Sheet cho email trong file key (Bước 2) |
+| `Đã tạo file .env …` | Bình thường ở lần chạy đầu. Mở `.env`, điền `SHEET_ID` (mục 3.5) rồi chạy lại |
+| `File .env chưa có SHEET_ID` | Điền `SHEET_ID` trong `.env` rồi chạy lại |
+| `Không tìm thấy file key: …` | File key chưa đặt đúng chỗ (mục 3.3) hoặc sai `GOOGLE_CREDENTIALS_FILE` trong `.env` |
+| `.venv\Scripts\python … is not recognized` | Source bản cũ: chạy `git pull` rồi chạy lại. Script mới sẽ báo đúng lỗi phía trước |
+| `403` / `The caller does not have permission` | Chưa chia sẻ Sheet (quyền **Người chỉnh sửa**) cho `client_email` trong file key (Bước 2) |
 | `404` / `Requested entity was not found` | `SHEET_ID` sai |
+| `invalid_grant` / `Invalid JWT Signature` | Key đã bị xoá hoặc vô hiệu hoá trên Google Cloud. Xin key mới (Bước 1) |
 | `[Errno 10048]` / port 8000 đang bận | Đang có một web khác chạy. Đóng cửa sổ đó, hoặc đổi `--port 8000` trong `run_web.ps1` |
-| Sửa code mà web không đổi | Bấm Ctrl+C rồi chạy lại `run_web.ps1` (chế độ tự nạp lại đôi khi bị treo trên Windows) |
+| *Số lần tự động* tăng 2 mỗi sáng | Vừa bật `CRON_GIO` ở máy vừa có lịch Apps Script. Để `CRON_GIO` trống |
+| Sửa code / `.env` mà web không đổi | Bấm **Ctrl+C** rồi chạy lại `run_web.ps1` |
 
 > Máy và web trên Render dùng **chung Sheet** (và chung công tắc Bật/Tắt) nếu cùng `SHEET_ID`. Muốn thử thoải mái thì tạo một Sheet test và trỏ `.env` sang đó.
 
